@@ -1,0 +1,100 @@
+name: ptk_app
+description: "Offline PDF toolkit — split, merge, redact, compress, and reorder PDFs entirely on-device."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # State management
+  flutter_bloc: ^9.1.1
+  equatable: ^2.0.7
+
+  # PDF manipulation
+  syncfusion_flutter_pdf: ^28.2.8
+
+  # PDF rendering / preview
+  pdfx: ^2.9.0
+
+  # File picking (offline only — cloud pickers disabled at runtime)
+  file_picker: ^10.1.9
+
+  # Local storage & file paths
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  shared_preferences: ^2.5.3
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+  # UUID generation
+  uuid: ^4.5.3
+
+  # Output sharing
+  share_plus: ^11.0.0
+
+  # Permissions
+  permission_handler: ^11.3.1
+
+  # Image processing (pure Dart — no platform channels)
+  image: ^4.5.0
+
+  # ZIP/archive — used for .docx generation (PDF to Word) and Archive module
+  archive: ^4.0.9
+
+  # Audio & Video processing via FFmpeg (fully on-device, GPL codecs)
+  ffmpeg_kit_flutter_new: ^4.2.1
+
+  # Microphone recording for Voice Recorder tool
+  record: ^5.2.0
+
+  # Splash screen runtime (preserve/remove API used in main.dart)
+  flutter_native_splash: ^2.4.6
+
+dependency_overrides:
+  # Patched local version: adds {bool request = true} to hasPermission and a
+  # startStream stub to satisfy record_platform_interface 1.5+.
+  # The upstream record_linux 0.7.2 is missing these from the updated interface.
+  record_linux:
+    path: packages/record_linux
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  mocktail: ^1.0.4
+  bloc_test: ^10.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/
+    - assets/splash/
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#1B3B63"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+  web:
+    generate: false
+
+flutter_native_splash:
+  color: "#1B3B63"
+  color_dark: "#1B3B63"
+  image: assets/splash/splash_logo.png
+  image_dark: assets/splash/splash_logo.png
+  android_12:
+    color: "#1B3B63"
+    color_dark: "#1B3B63"
+    image: assets/splash/splash_logo.png
+    image_dark: assets/splash/splash_logo.png
