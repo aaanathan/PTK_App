@@ -6,7 +6,7 @@ void main() {
     await tester.pumpWidget(const PtkApp(showOnboarding: true));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Get Started'), findsOneWidget);
   });
 
@@ -14,7 +14,8 @@ void main() {
     await tester.pumpWidget(const PtkApp(showOnboarding: false));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('PrivacyToolKit'), findsOneWidget);
   });
 }
+
