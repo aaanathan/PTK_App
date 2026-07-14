@@ -38,7 +38,6 @@ class _RedactView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
-            onDone: () => Navigator.of(context).pop(),
           );
         } else if (state.status == RedactStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(

@@ -26,6 +26,7 @@ class _VideoSpeedView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Speed-adjusted Video from PrivacyToolKit',
             onDone: () => context.read<VideoSpeedBloc>().add(const VideoSpeedReset()),
           );

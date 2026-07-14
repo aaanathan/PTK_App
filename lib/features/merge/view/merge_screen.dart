@@ -36,11 +36,9 @@ class _MergeView extends StatelessWidget {
             outputFiles: [state.outputFile!],
             onSave: () {
               context.read<MergeBloc>().add(const MergeReset());
-              Navigator.of(context).pop();
             },
             onDone: () {
               context.read<MergeBloc>().add(const MergeReset());
-              Navigator.of(context).pop();
             },
           );
         } else if (state.status == MergeStatus.failure) {

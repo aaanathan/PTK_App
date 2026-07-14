@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:ptk_app/shared/widgets/preview_sheet.dart';
 import 'package:share_plus/share_plus.dart' as share;
 
 class ResultSheet extends StatelessWidget {
@@ -10,12 +11,14 @@ class ResultSheet extends StatelessWidget {
     this.subject,
     this.onSave,
     this.onDone,
+    this.originalFile,
   });
 
   final List<File> outputFiles;
   final String? subject;
   final VoidCallback? onSave;
   final VoidCallback? onDone;
+  final File? originalFile;
 
   static Future<void> show(
     BuildContext context, {
@@ -23,6 +26,7 @@ class ResultSheet extends StatelessWidget {
     String? subject,
     VoidCallback? onSave,
     VoidCallback? onDone,
+    File? originalFile,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -31,6 +35,7 @@ class ResultSheet extends StatelessWidget {
         subject: subject,
         onSave: onSave,
         onDone: onDone,
+        originalFile: originalFile,
       ),
     );
   }
@@ -45,6 +50,25 @@ class ResultSheet extends StatelessWidget {
     );
   }
 
+  bool _canPreviewType(String path) {
+    final ext = path.toLowerCase();
+    return ext.endsWith('.pdf') ||
+        ext.endsWith('.jpg') ||
+        ext.endsWith('.jpeg') ||
+        ext.endsWith('.png') ||
+        ext.endsWith('.webp') ||
+        ext.endsWith('.bmp') ||
+        ext.endsWith('.mp3') ||
+        ext.endsWith('.m4a') ||
+        ext.endsWith('.wav') ||
+        ext.endsWith('.ogg') ||
+        ext.endsWith('.mp4') ||
+        ext.endsWith('.mov') ||
+        ext.endsWith('.mkv') ||
+        ext.endsWith('.avi') ||
+        ext.endsWith('.webm');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -54,6 +78,8 @@ class ResultSheet extends StatelessWidget {
       (sum, f) => sum + (f.existsSync() ? f.lengthSync() : 0),
     );
     final sizeMb = (totalSize / (1024 * 1024)).toStringAsFixed(2);
+
+    final canPreview = outputFiles.isNotEmpty && _canPreviewType(outputFiles.first.path);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
@@ -84,6 +110,35 @@ class ResultSheet extends StatelessWidget {
             style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 24),
+          if (canPreview) ...[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  final path = outputFiles.first.path.toLowerCase();
+                  PreviewType type;
+                  if (path.endsWith('.pdf')) {
+                    type = PreviewType.pdf;
+                  } else if (path.endsWith('.mp3') || path.endsWith('.m4a') || path.endsWith('.wav') || path.endsWith('.ogg')) {
+                    type = PreviewType.audio;
+                  } else if (path.endsWith('.mp4') || path.endsWith('.mov') || path.endsWith('.mkv') || path.endsWith('.avi') || path.endsWith('.webm')) {
+                    type = PreviewType.video;
+                  } else {
+                    type = PreviewType.image;
+                  }
+                  PreviewSheet.show(
+                    context,
+                    originalFile: originalFile,
+                    previewFile: outputFiles.first,
+                    type: type,
+                  );
+                },
+                icon: const Icon(Icons.visibility_rounded),
+                label: const Text('Preview Changes'),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               Expanded(
@@ -96,7 +151,12 @@ class ResultSheet extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: onSave,
+                  onPressed: onSave != null
+                      ? () {
+                          Navigator.of(context).pop();
+                          onSave!();
+                        }
+                      : null,
                   icon: const Icon(Icons.save_rounded),
                   label: const Text('Save'),
                 ),
@@ -105,7 +165,12 @@ class ResultSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           TextButton(
-            onPressed: onDone ?? () => Navigator.of(context).pop(),
+            onPressed: () {
+              Navigator.of(context).pop();
+              if (onDone != null) {
+                onDone!();
+              }
+            },
             child: const Text('Done'),
           ),
         ],

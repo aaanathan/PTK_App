@@ -154,7 +154,97 @@ abstract final class AppRouter {
 
   static void _push(BuildContext context, Widget screen) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => screen),
+      SmoothPageRoute<void>(builder: (_) => screen),
+    );
+  }
+}
+
+class SmoothPageRoute<T> extends PageRoute<T> {
+  SmoothPageRoute({
+    required this.builder,
+    super.settings,
+  });
+
+  final WidgetBuilder builder;
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  String? get barrierLabel => null;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  bool get opaque => true; // Cull the underlying route once transition completes to guarantee no overlapping screens
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 400);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 350);
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) {
+    return builder(context);
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    // 1. Entering page slides in from the right edge
+    final slideIn = Tween<Offset>(
+      begin: const Offset(1.0, 0.0),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: animation,
+        curve: Curves.fastLinearToSlowEaseIn,
+        reverseCurve: Curves.fastOutSlowIn,
+      ),
+    );
+
+    // 2. Exiting page slides slightly to the left to create a premium parallax depth effect
+    final slideOut = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(-0.25, 0.0),
+    ).animate(
+      CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: Curves.fastLinearToSlowEaseIn,
+        reverseCurve: Curves.fastOutSlowIn,
+      ),
+    );
+
+    // 3. Exiting page fades out to 0.0 opacity as it is covered by the entering page
+    final fadeOut = Tween<double>(
+      begin: 1.0,
+      end: 0.0,
+    ).animate(
+      CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: const Interval(0.0, 0.85, curve: Curves.easeOut),
+      ),
+    );
+
+    return FadeTransition(
+      opacity: fadeOut,
+      child: SlideTransition(
+        position: slideIn,
+        child: SlideTransition(
+          position: slideOut,
+          child: child,
+        ),
+      ),
     );
   }
 }

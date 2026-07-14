@@ -27,6 +27,7 @@ class _ImageConvertView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Image from PrivacyToolKit',
             onDone: () => context.read<ImageConvertBloc>().add(const ImageConvertReset()),
           );

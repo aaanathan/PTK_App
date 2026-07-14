@@ -29,7 +29,6 @@ class _PdfToWordView extends StatelessWidget {
             context,
             outputFiles: [state.outputFile!],
             subject: 'Word document from PrivacyToolKit',
-            onDone: () => Navigator.of(context).pop(),
           );
         } else if (state.status == PdfToWordStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(

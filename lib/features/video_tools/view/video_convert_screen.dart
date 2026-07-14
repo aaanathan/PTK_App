@@ -26,6 +26,7 @@ class _VideoConvertView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Converted Video from PrivacyToolKit',
             onDone: () => context.read<VideoConvertBloc>().add(const VideoConvertReset()),
           );

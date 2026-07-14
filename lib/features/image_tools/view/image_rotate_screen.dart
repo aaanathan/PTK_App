@@ -26,6 +26,7 @@ class _ImageRotateView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Rotated image from PrivacyToolKit',
             onDone: () => context.read<ImageRotateBloc>().add(const ImageRotateReset()),
           );

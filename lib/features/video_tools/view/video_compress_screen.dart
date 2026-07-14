@@ -26,6 +26,7 @@ class _VideoCompressView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Compressed Video from PrivacyToolKit',
             onDone: () => context.read<VideoCompressBloc>().add(const VideoCompressReset()),
           );

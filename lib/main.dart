@@ -6,7 +6,10 @@ import 'package:ptk_app/core/pdf_engine/syncfusion_pdf_engine.dart';
 import 'package:ptk_app/data/repositories/pdf_file_repository.dart';
 import 'package:ptk_app/features/home/view/home_screen.dart';
 import 'package:ptk_app/features/onboarding/view/onboarding_screen.dart';
+import 'package:ptk_app/features/splash/view/splash_screen.dart';
 import 'package:ptk_app/shared/theme/app_theme.dart';
+import 'package:ptk_app/shared/theme/theme_bloc.dart';
+import 'package:ptk_app/shared/widgets/app_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
@@ -14,22 +17,38 @@ void main() async {
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
   bool onboardingDone = false;
+  ThemeMode initialThemeMode = ThemeMode.system;
   try {
     final prefs = await SharedPreferences.getInstance();
     onboardingDone = prefs.getBool('onboarding_complete') ?? false;
+    final modeStr = prefs.getString('app_theme_mode');
+    if (modeStr != null) {
+      initialThemeMode = ThemeMode.values.firstWhere(
+        (m) => m.name == modeStr,
+        orElse: () => ThemeMode.system,
+      );
+    }
   } catch (_) {}
 
   // try-finally guarantees remove() fires even if runApp() throws
   try {
-    runApp(PtkApp(showOnboarding: !onboardingDone));
+    runApp(PtkApp(
+      showOnboarding: !onboardingDone,
+      initialThemeMode: initialThemeMode,
+    ));
   } finally {
     FlutterNativeSplash.remove();
   }
 }
 
 class PtkApp extends StatelessWidget {
-  const PtkApp({required this.showOnboarding, super.key});
+  const PtkApp({
+    required this.showOnboarding,
+    this.initialThemeMode = ThemeMode.system,
+    super.key,
+  });
   final bool showOnboarding;
+  final ThemeMode initialThemeMode;
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +60,26 @@ class PtkApp extends StatelessWidget {
         RepositoryProvider<PdfRepository>.value(value: repository),
         RepositoryProvider<PdfFileRepository>.value(value: repository),
       ],
-      child: MaterialApp(
-        title: 'PrivacyToolKit',
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        home: showOnboarding
-            ? _OnboardingGate()
-            : const HomeScreen(),
+      child: BlocProvider<ThemeBloc>(
+        create: (_) => ThemeBloc(initialThemeMode),
+        child: BlocBuilder<ThemeBloc, ThemeState>(
+          builder: (context, state) {
+            return MaterialApp(
+              title: 'PrivacyToolKit',
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: state.themeMode,
+              builder: (context, child) {
+                return AppBackground(child: child ?? const SizedBox());
+              },
+              home: SplashScreen(
+                nextScreen: showOnboarding
+                    ? _OnboardingGate()
+                    : const HomeScreen(),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

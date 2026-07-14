@@ -169,12 +169,12 @@ List<int> _cropImage(
     height: height,
   );
   return switch (ext) {
-    'png' => img.encodePng(cropped),
-    'webp' => img.encodeJpg(cropped, quality: 92),
+    'png' => img.encodePng(cropped, level: 9),
+    'webp' => img.encodeJpg(cropped, quality: 85),
     'bmp' => img.encodeBmp(cropped),
     'gif' => img.encodeGif(cropped),
     'tiff' || 'tif' => img.encodeTiff(cropped),
     'ico' => img.encodeIco(cropped),
-    _ => img.encodeJpg(cropped, quality: 92),
+    _ => img.encodeJpg(cropped, quality: 85),
   };
 }

@@ -275,5 +275,5 @@ List<int> _eraseBackground(
     }
   }
 
-  return img.encodePng(rgbaImage);
+  return img.encodePng(rgbaImage, level: 9);
 }

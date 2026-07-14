@@ -119,9 +119,9 @@ List<int> _convertImage(List<int> inputBytes, ImageFormat format) {
   final image = img.decodeImage(Uint8List.fromList(inputBytes));
   if (image == null) throw Exception('Failed to decode image');
   return switch (format) {
-    ImageFormat.jpeg => img.encodeJpg(image, quality: 92),
-    ImageFormat.png => img.encodePng(image),
-    ImageFormat.webp => img.encodeJpg(image, quality: 92),
+    ImageFormat.jpeg => img.encodeJpg(image, quality: 85),
+    ImageFormat.png => img.encodePng(image, level: 9),
+    ImageFormat.webp => img.encodeJpg(image, quality: 85),
     ImageFormat.bmp => img.encodeBmp(image),
     ImageFormat.gif => img.encodeGif(image),
     ImageFormat.tiff => img.encodeTiff(image),

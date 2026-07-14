@@ -175,9 +175,9 @@ List<int> _resizeImage(List<int> inputBytes, int width, int height, String ext) 
     interpolation: img.Interpolation.linear,
   );
   return switch (ext) {
-    'png' => img.encodePng(resized),
-    'webp' => img.encodeJpg(resized, quality: 92),
+    'png' => img.encodePng(resized, level: 9),
+    'webp' => img.encodeJpg(resized, quality: 85),
     'bmp' => img.encodeBmp(resized),
-    _ => img.encodeJpg(resized, quality: 92),
+    _ => img.encodeJpg(resized, quality: 85),
   };
 }

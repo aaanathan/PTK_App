@@ -26,6 +26,7 @@ class _ImageFilterView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Filtered image from PrivacyToolKit',
             onDone: () => context.read<ImageFilterBloc>().add(const ImageFilterReset()),
           );
@@ -169,6 +170,13 @@ class _FilterSelector extends StatelessWidget {
     ImageFilterType.sepia: 'Sepia',
     ImageFilterType.brightness: 'Brightness',
     ImageFilterType.contrast: 'Contrast',
+    ImageFilterType.invert: 'Invert Colors',
+    ImageFilterType.emboss: 'Emboss',
+    ImageFilterType.sobel: 'Edge Detection',
+    ImageFilterType.blur: 'Blur',
+    ImageFilterType.pixelate: 'Pixelate',
+    ImageFilterType.vignette: 'Vignette',
+    ImageFilterType.monochrome: 'Monochrome',
   };
 
   @override
@@ -189,6 +197,13 @@ class _FilterSelector extends StatelessWidget {
             ImageFilterType.sepia,
             ImageFilterType.brightness,
             ImageFilterType.contrast,
+            ImageFilterType.invert,
+            ImageFilterType.emboss,
+            ImageFilterType.sobel,
+            ImageFilterType.blur,
+            ImageFilterType.pixelate,
+            ImageFilterType.vignette,
+            ImageFilterType.monochrome,
           ].map((filter) {
             return ChoiceChip(
               label: Text(_filterLabels[filter]!),

@@ -26,6 +26,7 @@ class _ImageWatermarkView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Watermarked Image from PrivacyToolKit',
             onDone: () => context.read<ImageWatermarkBloc>().add(const ImageWatermarkReset()),
           );

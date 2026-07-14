@@ -26,6 +26,7 @@ class _ImageFlipView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Flipped image from PrivacyToolKit',
             onDone: () => context.read<ImageFlipBloc>().add(const ImageFlipReset()),
           );

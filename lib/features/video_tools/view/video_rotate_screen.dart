@@ -26,6 +26,7 @@ class _VideoRotateView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Rotated Video from PrivacyToolKit',
             onDone: () =>
                 context.read<VideoRotateBloc>().add(const VideoRotateReset()),

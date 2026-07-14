@@ -4,6 +4,7 @@ import 'package:ptk_app/core/domain/entities/pdf_document.dart';
 import 'package:ptk_app/core/domain/repositories/pdf_repository.dart';
 import 'package:ptk_app/features/home/bloc/home_bloc.dart';
 import 'package:ptk_app/shared/utils/app_router.dart';
+import 'package:ptk_app/shared/widgets/feature_tile.dart';
 
 class PdfToolsScreen extends StatelessWidget {
   const PdfToolsScreen({super.key});
@@ -38,35 +39,45 @@ class _PdfToolsView extends StatelessWidget {
           _showToolPicker(context, state.openedDocument!);
         }
       },
-      builder: (context, state) => Scaffold(
-        appBar: AppBar(
-          title: const Text('PDF Tools'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.folder_open_rounded),
-              tooltip: 'Open PDF',
-              onPressed: () =>
-                  context.read<HomeBloc>().add(const HomeFilePicked()),
+      builder: (context, state) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Scaffold(
+          extendBodyBehindAppBar: true,
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            title: const Text('PDF Tools'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.folder_open_rounded),
+                tooltip: 'Open PDF',
+                onPressed: () =>
+                    context.read<HomeBloc>().add(const HomeFilePicked()),
+              ),
+            ],
+          ),
+          body: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                _ToolsSection(
+                  onToolTap: (tool) => _handleToolTap(context, tool),
+                ),
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: 96),
+                ),
+              ],
             ),
-          ],
-        ),
-        body: CustomScrollView(
-          slivers: [
-            _ToolsSection(
-              onToolTap: (tool) => _handleToolTap(context, tool),
-            ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 96),
-            ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () =>
-              context.read<HomeBloc>().add(const HomeFilePicked()),
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Open PDF'),
-        ),
-      ),
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () =>
+                context.read<HomeBloc>().add(const HomeFilePicked()),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Open PDF'),
+          ),
+        );
+      },
     );
   }
 
@@ -295,7 +306,7 @@ class _ToolsSection extends StatelessWidget {
             );
           }
           final t = tools[index - 1];
-          return _FeatureTile(
+          return FeatureTile(
             icon: t.$2,
             label: t.$3,
             description: t.$4,
@@ -389,7 +400,7 @@ class _ToolPickerSheet extends StatelessWidget {
                   .map(
                     (t) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: _FeatureTile(
+                      child: FeatureTile(
                         icon: t.$2,
                         label: t.$3,
                         description: t.$4,
@@ -403,91 +414,6 @@ class _ToolPickerSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
-      ),
-    );
-  }
-}
-
-class _FeatureTile extends StatelessWidget {
-  const _FeatureTile({
-    required this.icon,
-    required this.label,
-    required this.description,
-    required this.color,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String description;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: colorScheme.surfaceContainerLow,
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(icon, color: color, size: 22),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        description,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 13,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

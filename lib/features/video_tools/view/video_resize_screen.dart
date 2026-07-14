@@ -26,6 +26,7 @@ class _VideoResizeView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Resized Video from PrivacyToolKit',
             onDone: () =>
                 context.read<VideoResizeBloc>().add(const VideoResizeReset()),

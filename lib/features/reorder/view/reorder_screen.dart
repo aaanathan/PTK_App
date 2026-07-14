@@ -34,7 +34,6 @@ class _ReorderView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
-            onDone: () => Navigator.of(context).pop(),
           );
         } else if (state.status == ReorderStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(

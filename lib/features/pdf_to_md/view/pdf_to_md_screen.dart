@@ -29,7 +29,6 @@ class _PdfToMdView extends StatelessWidget {
             context,
             outputFiles: [state.outputFile!],
             subject: 'Markdown from PrivacyToolKit',
-            onDone: () => Navigator.of(context).pop(),
           );
         } else if (state.status == PdfToMdStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(

@@ -34,7 +34,6 @@ class _PdfEditView extends StatelessWidget {
             context,
             outputFiles: [state.outputFile!],
             subject: 'Annotated PDF from PrivacyToolKit',
-            onDone: () => Navigator.of(context).pop(),
           );
         } else if (state.status == PdfEditStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(

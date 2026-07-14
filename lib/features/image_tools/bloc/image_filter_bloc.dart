@@ -112,6 +112,20 @@ List<int> _applyFilter(
       result = img.adjustColor(image, brightness: brightness.clamp(-1.0, 1.0));
     case 'contrast':
       result = img.adjustColor(image, contrast: contrast.clamp(-1.0, 1.0));
+    case 'invert':
+      result = img.invert(image);
+    case 'emboss':
+      result = img.emboss(image);
+    case 'sobel':
+      result = img.sobel(image);
+    case 'blur':
+      result = img.gaussianBlur(image, radius: 5);
+    case 'pixelate':
+      result = img.pixelate(image, size: 5);
+    case 'vignette':
+      result = img.vignette(image);
+    case 'monochrome':
+      result = img.monochrome(image);
   }
-  return img.encodeJpg(result, quality: 92);
+  return img.encodeJpg(result, quality: 85);
 }

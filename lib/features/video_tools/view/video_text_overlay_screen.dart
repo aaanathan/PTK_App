@@ -26,6 +26,7 @@ class _VideoTextOverlayView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Video with text overlay from PrivacyToolKit',
             onDone: () => context.read<VideoTextOverlayBloc>().add(const VideoTextOverlayReset()),
           );

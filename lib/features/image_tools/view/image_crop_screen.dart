@@ -27,6 +27,7 @@ class _ImageCropView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Cropped Image from PrivacyToolKit',
             onDone: () => context.read<ImageCropBloc>().add(const ImageCropReset()),
           );

@@ -74,7 +74,9 @@ class ImageWatermarkBloc extends Bloc<ImageWatermarkEvent, ImageWatermarkState> 
       final inputBytes = await state.inputFile!.readAsBytes();
       final tempDir = await getTemporaryDirectory();
       final suffix = const Uuid().v4().substring(0, 8);
-      final outPath = p.join(tempDir.path, 'ptk_img', 'watermark_$suffix.png');
+      final ext = p.extension(state.inputFile!.path).toLowerCase();
+      final outExt = (ext == '.png' || ext == '.gif' || ext == '.bmp') ? ext : '.jpg';
+      final outPath = p.join(tempDir.path, 'ptk_img', 'watermark_$suffix$outExt');
       await Directory(p.dirname(outPath)).create(recursive: true);
 
       final params = _WatermarkParams(
@@ -152,6 +154,16 @@ void _applyWatermark(_WatermarkParams params) {
 
   img.drawString(image, text, font: font, x: x, y: y, color: color);
 
-  final outBytes = img.encodePng(image);
+  final ext = p.extension(params.outPath).toLowerCase();
+  final Uint8List outBytes;
+  if (ext == '.png') {
+    outBytes = img.encodePng(image, level: 9);
+  } else if (ext == '.gif') {
+    outBytes = img.encodeGif(image);
+  } else if (ext == '.bmp') {
+    outBytes = img.encodeBmp(image);
+  } else {
+    outBytes = img.encodeJpg(image, quality: 85);
+  }
   File(params.outPath).writeAsBytesSync(outBytes);
 }

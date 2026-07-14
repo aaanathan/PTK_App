@@ -28,6 +28,7 @@ class _ImageResizeView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Image from PrivacyToolKit',
             onDone: () =>
                 context.read<ImageResizeBloc>().add(const ImageResizeReset()),

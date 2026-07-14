@@ -26,6 +26,7 @@ class _VideoCropView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Cropped Video from PrivacyToolKit',
             onDone: () =>
                 context.read<VideoCropBloc>().add(const VideoCropReset()),

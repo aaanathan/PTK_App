@@ -26,6 +26,7 @@ class _VideoTrimView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Trimmed Video from PrivacyToolKit',
             onDone: () =>
                 context.read<VideoTrimBloc>().add(const VideoTrimReset()),

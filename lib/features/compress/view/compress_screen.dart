@@ -36,7 +36,6 @@ class _CompressView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
-            onDone: () => Navigator.of(context).pop(),
           );
         } else if (state.status == CompressStatus.previewSuccess && state.previewFile != null) {
           PreviewSheet.show(

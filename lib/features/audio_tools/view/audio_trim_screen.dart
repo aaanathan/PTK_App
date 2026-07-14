@@ -27,6 +27,7 @@ class _AudioTrimView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Audio from PrivacyToolKit',
             onDone: () => context.read<AudioTrimBloc>().add(const AudioTrimReset()),
           );

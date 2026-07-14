@@ -37,7 +37,6 @@ class _SplitView extends StatelessWidget {
             outputFiles: state.outputFiles,
             onDone: () {
               context.read<SplitBloc>().add(const SplitReset());
-              Navigator.of(context).pop();
             },
           );
         } else if (state.status == SplitStatus.failure) {

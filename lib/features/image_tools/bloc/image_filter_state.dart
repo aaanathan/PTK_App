@@ -2,7 +2,20 @@ part of 'image_filter_bloc.dart';
 
 enum ImageFilterStatus { idle, loading, processing, success, failure }
 
-enum ImageFilterType { none, grayscale, sepia, brightness, contrast }
+enum ImageFilterType {
+  none,
+  grayscale,
+  sepia,
+  brightness,
+  contrast,
+  invert,
+  emboss,
+  sobel,
+  blur,
+  pixelate,
+  vignette,
+  monochrome
+}
 
 final class ImageFilterState extends Equatable {
   const ImageFilterState({

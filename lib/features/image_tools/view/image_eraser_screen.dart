@@ -27,6 +27,7 @@ class _ImageEraserView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Transparent Image from PrivacyToolKit',
             onDone: () => context.read<ImageEraserBloc>().add(const ImageEraserReset()),
           );

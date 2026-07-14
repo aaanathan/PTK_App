@@ -26,6 +26,7 @@ class _VideoVolumeView extends StatelessWidget {
           ResultSheet.show(
             context,
             outputFiles: [state.outputFile!],
+            originalFile: state.inputFile,
             subject: 'Video with adjusted volume from PrivacyToolKit',
             onDone: () => context.read<VideoVolumeBloc>().add(const VideoVolumeReset()),
           );

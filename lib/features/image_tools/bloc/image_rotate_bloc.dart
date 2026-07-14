@@ -88,5 +88,5 @@ List<int> _rotateImage(List<int> bytes, int angle, bool isPng) {
   final image = img.decodeImage(Uint8List.fromList(bytes));
   if (image == null) throw Exception('Failed to decode image');
   final rotated = img.copyRotate(image, angle: angle.toDouble());
-  return isPng ? img.encodePng(rotated) : img.encodeJpg(rotated, quality: 95);
+  return isPng ? img.encodePng(rotated, level: 9) : img.encodeJpg(rotated, quality: 85);
 }

@@ -89,5 +89,5 @@ List<int> _flipImage(List<int> bytes, bool isHorizontal, bool isPng) {
   final image = img.decodeImage(Uint8List.fromList(bytes));
   if (image == null) throw Exception('Failed to decode image');
   final flipped = isHorizontal ? img.flipHorizontal(image) : img.flipVertical(image);
-  return isPng ? img.encodePng(flipped) : img.encodeJpg(flipped, quality: 95);
+  return isPng ? img.encodePng(flipped, level: 9) : img.encodeJpg(flipped, quality: 85);
 }
