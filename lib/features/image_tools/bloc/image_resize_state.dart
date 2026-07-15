@@ -2,6 +2,13 @@ part of 'image_resize_bloc.dart';
 
 enum ImageResizeStatus { idle, loading, processing, success, previewSuccess, failure }
 
+enum ResizePreset {
+  custom,
+  indianPassport,
+  square,
+  circle,
+}
+
 final class ImageResizeState extends Equatable {
   const ImageResizeState({
     this.status = ImageResizeStatus.idle,
@@ -11,6 +18,7 @@ final class ImageResizeState extends Equatable {
     this.targetWidth,
     this.targetHeight,
     this.lockAspect = true,
+    this.preset = ResizePreset.custom,
     this.outputFile,
     this.previewFile,
     this.errorMessage,
@@ -23,6 +31,7 @@ final class ImageResizeState extends Equatable {
   final int? targetWidth;
   final int? targetHeight;
   final bool lockAspect;
+  final ResizePreset preset;
   final File? outputFile;
   final File? previewFile;
   final String? errorMessage;
@@ -45,6 +54,7 @@ final class ImageResizeState extends Equatable {
     int? targetWidth,
     int? targetHeight,
     bool? lockAspect,
+    ResizePreset? preset,
     File? outputFile,
     File? previewFile,
     String? errorMessage,
@@ -57,6 +67,7 @@ final class ImageResizeState extends Equatable {
         targetWidth: targetWidth ?? this.targetWidth,
         targetHeight: targetHeight ?? this.targetHeight,
         lockAspect: lockAspect ?? this.lockAspect,
+        preset: preset ?? this.preset,
         outputFile: outputFile ?? this.outputFile,
         previewFile: previewFile ?? this.previewFile,
         errorMessage: errorMessage ?? this.errorMessage,
@@ -71,6 +82,7 @@ final class ImageResizeState extends Equatable {
         targetWidth,
         targetHeight,
         lockAspect,
+        preset,
         outputFile?.path,
         previewFile?.path,
         errorMessage,

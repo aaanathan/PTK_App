@@ -39,3 +39,10 @@ final class ImageResizePreviewExecute extends ImageResizeEvent {
 final class ImageResizeReset extends ImageResizeEvent {
   const ImageResizeReset();
 }
+
+final class ImageResizePresetChanged extends ImageResizeEvent {
+  const ImageResizePresetChanged(this.preset);
+  final ResizePreset preset;
+  @override
+  List<Object?> get props => [preset];
+}

@@ -225,9 +225,43 @@ class _DimensionFieldsState extends State<_DimensionFields> {
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
+    final isCustom = state.preset == ResizePreset.custom;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        DropdownButtonFormField<ResizePreset>(
+          value: state.preset,
+          decoration: const InputDecoration(
+            labelText: 'Resize Preset',
+            border: OutlineInputBorder(),
+            prefixIcon: Icon(Icons.aspect_ratio_rounded),
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: ResizePreset.custom,
+              child: Text('Custom (Pixels)'),
+            ),
+            DropdownMenuItem(
+              value: ResizePreset.indianPassport,
+              child: Text('Indian Passport (350 × 450 px)'),
+            ),
+            DropdownMenuItem(
+              value: ResizePreset.square,
+              child: Text('Square (1080 × 1080 px)'),
+            ),
+            DropdownMenuItem(
+              value: ResizePreset.circle,
+              child: Text('Circle (1080 × 1080 px)'),
+            ),
+          ],
+          onChanged: (preset) {
+            if (preset != null) {
+              context.read<ImageResizeBloc>().add(ImageResizePresetChanged(preset));
+            }
+          },
+        ),
+        const SizedBox(height: 20),
         Row(
           children: [
             Text('Target dimensions',
@@ -236,17 +270,18 @@ class _DimensionFieldsState extends State<_DimensionFields> {
                     .titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700)),
             const Spacer(),
-            Row(
-              children: [
-                const Text('Lock aspect ratio', style: TextStyle(fontSize: 13)),
-                Switch(
-                  value: state.lockAspect,
-                  onChanged: (_) => context
-                      .read<ImageResizeBloc>()
-                      .add(const ImageResizeLockAspectToggled()),
-                ),
-              ],
-            ),
+            if (isCustom)
+              Row(
+                children: [
+                  const Text('Lock aspect ratio', style: TextStyle(fontSize: 13)),
+                  Switch(
+                    value: state.lockAspect,
+                    onChanged: (_) => context
+                        .read<ImageResizeBloc>()
+                        .add(const ImageResizeLockAspectToggled()),
+                  ),
+                ],
+              ),
           ],
         ),
         const SizedBox(height: 12),
@@ -255,11 +290,13 @@ class _DimensionFieldsState extends State<_DimensionFields> {
             Expanded(
               child: TextField(
                 controller: _wCtrl,
+                enabled: isCustom,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Width (px)',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
+                  helperText: !isCustom ? 'Fixed by preset' : null,
                 ),
                 onChanged: (v) {
                   final w = int.tryParse(v);
@@ -275,17 +312,19 @@ class _DimensionFieldsState extends State<_DimensionFields> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Icon(
                 state.lockAspect ? Icons.link_rounded : Icons.link_off_rounded,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: isCustom ? 1.0 : 0.5),
               ),
             ),
             Expanded(
               child: TextField(
                 controller: _hCtrl,
+                enabled: isCustom,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Height (px)',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
+                  helperText: !isCustom ? 'Fixed by preset' : null,
                 ),
                 onChanged: (v) {
                   final h = int.tryParse(v);

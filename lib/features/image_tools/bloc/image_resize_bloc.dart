@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
@@ -19,6 +20,7 @@ class ImageResizeBloc extends Bloc<ImageResizeEvent, ImageResizeState> {
     on<ImageResizeWidthChanged>(_onWidthChanged);
     on<ImageResizeHeightChanged>(_onHeightChanged);
     on<ImageResizeLockAspectToggled>(_onLockAspectToggled);
+    on<ImageResizePresetChanged>(_onPresetChanged);
     on<ImageResizeExecute>(_onExecute);
     on<ImageResizePreviewExecute>(_onPreviewExecute);
     on<ImageResizeReset>(_onReset);
@@ -78,6 +80,46 @@ class ImageResizeBloc extends Bloc<ImageResizeEvent, ImageResizeState> {
     emit(state.copyWith(lockAspect: !state.lockAspect));
   }
 
+  void _onPresetChanged(
+    ImageResizePresetChanged event,
+    Emitter<ImageResizeState> emit,
+  ) {
+    final preset = event.preset;
+    int? w = state.targetWidth;
+    int? h = state.targetHeight;
+    bool lock = state.lockAspect;
+
+    switch (preset) {
+      case ResizePreset.custom:
+        w = state.originalWidth;
+        h = state.originalHeight;
+        lock = true;
+        break;
+      case ResizePreset.indianPassport:
+        w = 350;
+        h = 450;
+        lock = false;
+        break;
+      case ResizePreset.square:
+        w = 1080;
+        h = 1080;
+        lock = true;
+        break;
+      case ResizePreset.circle:
+        w = 1080;
+        h = 1080;
+        lock = true;
+        break;
+    }
+
+    emit(state.copyWith(
+      preset: preset,
+      targetWidth: w,
+      targetHeight: h,
+      lockAspect: lock,
+    ));
+  }
+
   Future<void> _onExecute(
     ImageResizeExecute event,
     Emitter<ImageResizeState> emit,
@@ -89,17 +131,19 @@ class ImageResizeBloc extends Bloc<ImageResizeEvent, ImageResizeState> {
       final tempDir = await getTemporaryDirectory();
       final baseName = p.basenameWithoutExtension(state.inputFile!.path);
       final ext = p.extension(state.inputFile!.path).replaceFirst('.', '').toLowerCase();
+      final actualExt = (state.preset == ResizePreset.circle && ext != 'png' && ext != 'webp') ? 'png' : ext;
       final outPath = p.join(
         tempDir.path,
         'ptk_img',
-        '${baseName}_${state.targetWidth}x${state.targetHeight}_${const Uuid().v4().substring(0, 8)}.$ext',
+        '${baseName}_${state.targetWidth}x${state.targetHeight}_${const Uuid().v4().substring(0, 8)}.$actualExt',
       );
       await Directory(p.dirname(outPath)).create(recursive: true);
 
       final inputBytes = await state.inputFile!.readAsBytes();
       final tw = state.targetWidth ?? state.originalWidth ?? 0;
       final th = state.targetHeight ?? state.originalHeight ?? 0;
-      final outputBytes = await Isolate.run(() => _resizeImage(inputBytes, tw, th, ext));
+      final preset = state.preset;
+      final outputBytes = await Isolate.run(() => _resizeImage(inputBytes, tw, th, actualExt, preset));
 
       final outFile = File(outPath);
       await outFile.writeAsBytes(Uint8List.fromList(outputBytes));
@@ -127,17 +171,19 @@ class ImageResizeBloc extends Bloc<ImageResizeEvent, ImageResizeState> {
       final tempDir = await getTemporaryDirectory();
       final baseName = p.basenameWithoutExtension(state.inputFile!.path);
       final ext = p.extension(state.inputFile!.path).replaceFirst('.', '').toLowerCase();
+      final actualExt = (state.preset == ResizePreset.circle && ext != 'png' && ext != 'webp') ? 'png' : ext;
       final outPath = p.join(
         tempDir.path,
         'ptk_img',
-        '${baseName}_preview_${state.targetWidth}x${state.targetHeight}_${const Uuid().v4().substring(0, 8)}.$ext',
+        '${baseName}_preview_${state.targetWidth}x${state.targetHeight}_${const Uuid().v4().substring(0, 8)}.$actualExt',
       );
       await Directory(p.dirname(outPath)).create(recursive: true);
 
       final inputBytes = await state.inputFile!.readAsBytes();
       final tw = state.targetWidth ?? state.originalWidth ?? 0;
       final th = state.targetHeight ?? state.originalHeight ?? 0;
-      final outputBytes = await Isolate.run(() => _resizeImage(inputBytes, tw, th, ext));
+      final preset = state.preset;
+      final outputBytes = await Isolate.run(() => _resizeImage(inputBytes, tw, th, actualExt, preset));
 
       final outFile = File(outPath);
       await outFile.writeAsBytes(Uint8List.fromList(outputBytes));
@@ -165,15 +211,98 @@ class ImageResizeBloc extends Bloc<ImageResizeEvent, ImageResizeState> {
   return (image.width, image.height);
 }
 
-List<int> _resizeImage(List<int> inputBytes, int width, int height, String ext) {
+List<int> _resizeImage(List<int> inputBytes, int width, int height, String ext, ResizePreset preset) {
   final image = img.decodeImage(Uint8List.fromList(inputBytes));
   if (image == null) throw Exception('Failed to decode image');
-  final resized = img.copyResize(
-    image,
-    width: width,
-    height: height,
-    interpolation: img.Interpolation.linear,
-  );
+  
+  img.Image resized;
+  
+  if (preset == ResizePreset.circle) {
+    final side = math.min(width, height);
+    
+    img.Image squareImage;
+    if (image.width != image.height) {
+      final size = math.min(image.width, image.height);
+      final x = (image.width - size) ~/ 2;
+      final y = (image.height - size) ~/ 2;
+      squareImage = img.copyCrop(image, x: x, y: y, width: size, height: size);
+    } else {
+      squareImage = image;
+    }
+
+    resized = img.copyResize(
+      squareImage,
+      width: side,
+      height: side,
+      interpolation: img.Interpolation.linear,
+    );
+    
+    final rgbaImage = resized.numChannels == 4 ? resized : resized.convert(numChannels: 4);
+    final w = rgbaImage.width;
+    final h = rgbaImage.height;
+    final cx = w / 2.0;
+    final cy = h / 2.0;
+    final r = w / 2.0;
+    
+    for (final frame in rgbaImage.frames) {
+      for (final pixel in frame) {
+        final x = pixel.x;
+        final y = pixel.y;
+        final dx = x - cx + 0.5;
+        final dy = y - cy + 0.5;
+        if (dx * dx + dy * dy > r * r) {
+          pixel.a = 0;
+        }
+      }
+    }
+    resized = rgbaImage;
+  } else if (preset == ResizePreset.indianPassport) {
+    final targetAspect = 350.0 / 450.0;
+    final imgAspect = image.width / image.height;
+    
+    img.Image croppedImage;
+    if (imgAspect > targetAspect) {
+      final targetW = (image.height * targetAspect).round();
+      final x = (image.width - targetW) ~/ 2;
+      croppedImage = img.copyCrop(image, x: x, y: 0, width: targetW, height: image.height);
+    } else {
+      final targetH = (image.width / targetAspect).round();
+      final y = (image.height - targetH) ~/ 2;
+      croppedImage = img.copyCrop(image, x: 0, y: y, width: image.width, height: targetH);
+    }
+
+    resized = img.copyResize(
+      croppedImage,
+      width: width,
+      height: height,
+      interpolation: img.Interpolation.linear,
+    );
+  } else if (preset == ResizePreset.square) {
+    img.Image croppedImage;
+    if (image.width != image.height) {
+      final size = math.min(image.width, image.height);
+      final x = (image.width - size) ~/ 2;
+      final y = (image.height - size) ~/ 2;
+      croppedImage = img.copyCrop(image, x: x, y: y, width: size, height: size);
+    } else {
+      croppedImage = image;
+    }
+
+    resized = img.copyResize(
+      croppedImage,
+      width: width,
+      height: height,
+      interpolation: img.Interpolation.linear,
+    );
+  } else {
+    resized = img.copyResize(
+      image,
+      width: width,
+      height: height,
+      interpolation: img.Interpolation.linear,
+    );
+  }
+
   return switch (ext) {
     'png' => img.encodePng(resized, level: 9),
     'webp' => img.encodeJpg(resized, quality: 85),
