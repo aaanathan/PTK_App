@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:ptk_app/shared/widgets/preview_sheet.dart';
 import 'package:share_plus/share_plus.dart' as share;
 
@@ -151,12 +154,14 @@ class ResultSheet extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: onSave != null
-                      ? () {
-                          Navigator.of(context).pop();
-                          onSave!();
-                        }
-                      : null,
+                  onPressed: () async {
+                    if (onSave != null) {
+                      Navigator.of(context).pop();
+                      onSave!();
+                    } else {
+                      await _genericSave(context);
+                    }
+                  },
                   icon: const Icon(Icons.save_rounded),
                   label: const Text('Save'),
                 ),
@@ -176,5 +181,85 @@ class ResultSheet extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _genericSave(BuildContext context) async {
+    if (outputFiles.isEmpty) return;
+
+    try {
+      if (outputFiles.length == 1) {
+        final file = outputFiles.first;
+        final fileName = p.basename(file.path);
+        final bytes = await file.readAsBytes();
+
+        final resultPath = await FilePicker.platform.saveFile(
+          dialogTitle: 'Save File',
+          fileName: fileName,
+          bytes: bytes,
+        );
+
+        if (resultPath != null) {
+          final destFile = File(resultPath);
+          if (!destFile.existsSync() || destFile.lengthSync() == 0) {
+            await destFile.writeAsBytes(bytes);
+          }
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Saved: ${p.basename(resultPath)}'),
+                backgroundColor: Colors.green,
+              ),
+            );
+            Navigator.of(context).pop();
+            if (onDone != null) {
+              onDone!();
+            }
+          }
+        }
+      } else {
+        final appDocDirs = Platform.isAndroid
+            ? await getExternalStorageDirectories(type: StorageDirectory.downloads)
+            : [await getApplicationDocumentsDirectory()];
+
+        final appDocDir = appDocDirs != null && appDocDirs.isNotEmpty ? appDocDirs.first : null;
+        if (appDocDir == null) throw Exception("Could not access storage directory");
+
+        for (final file in outputFiles) {
+          final fileName = p.basename(file.path);
+          final destPath = p.join(appDocDir.path, fileName);
+          var destFile = File(destPath);
+          var counter = 1;
+          final base = p.basenameWithoutExtension(destPath);
+          final ext = p.extension(destPath);
+          while (destFile.existsSync()) {
+            destFile = File(p.join(appDocDir.path, '${base}_$counter$ext'));
+            counter++;
+          }
+          await file.copy(destFile.path);
+        }
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Saved ${outputFiles.length} files to Downloads'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.of(context).pop();
+          if (onDone != null) {
+            onDone!();
+          }
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save: $e'),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
   }
 }
