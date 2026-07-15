@@ -2,7 +2,7 @@ name: ptk_app
 description: "Offline PDF toolkit — split, merge, redact, compress, and reorder PDFs entirely on-device."
 publish_to: 'none'
 
-version: 1.0.2+5
+version: 1.0.3+6
 
 environment:
   sdk: ^3.11.0
