@@ -38,13 +38,22 @@ final class ImageResizeState extends Equatable {
 
   bool get hasInput => inputFile != null;
 
-  double get _aspectRatio =>
-      (originalWidth != null && originalHeight != null && originalHeight! > 0)
-          ? originalWidth! / originalHeight!
-          : 1.0;
+  double get targetAspectRatio {
+    switch (preset) {
+      case ResizePreset.custom:
+        return (originalWidth != null && originalHeight != null && originalHeight! > 0)
+            ? originalWidth! / originalHeight!
+            : 1.0;
+      case ResizePreset.indianPassport:
+        return 350.0 / 450.0;
+      case ResizePreset.square:
+      case ResizePreset.circle:
+        return 1.0;
+    }
+  }
 
-  int targetWidthForHeight(int h) => (h * _aspectRatio).round();
-  int targetHeightForWidth(int w) => (w / _aspectRatio).round();
+  int targetWidthForHeight(int h) => (h * targetAspectRatio).round();
+  int targetHeightForWidth(int w) => (w / targetAspectRatio).round();
 
   ImageResizeState copyWith({
     ImageResizeStatus? status,

@@ -64,6 +64,40 @@ void main() {
     );
 
     blocTest<ImageResizeBloc, ImageResizeState>(
+      'ImageResizeWidthChanged updates height in 1:1 ratio for Square preset',
+      build: () => ImageResizeBloc(),
+      seed: () => const ImageResizeState(
+        preset: ResizePreset.square,
+        targetWidth: 1080,
+        targetHeight: 1080,
+        lockAspect: true,
+      ),
+      act: (bloc) => bloc.add(const ImageResizeWidthChanged(500)),
+      expect: () => [
+        isA<ImageResizeState>()
+            .having((s) => s.targetWidth, 'targetWidth', 500)
+            .having((s) => s.targetHeight, 'targetHeight', 500),
+      ],
+    );
+
+    blocTest<ImageResizeBloc, ImageResizeState>(
+      'ImageResizeHeightChanged updates width in 1:1 ratio for Circle preset',
+      build: () => ImageResizeBloc(),
+      seed: () => const ImageResizeState(
+        preset: ResizePreset.circle,
+        targetWidth: 1080,
+        targetHeight: 1080,
+        lockAspect: true,
+      ),
+      act: (bloc) => bloc.add(const ImageResizeHeightChanged(720)),
+      expect: () => [
+        isA<ImageResizeState>()
+            .having((s) => s.targetWidth, 'targetWidth', 720)
+            .having((s) => s.targetHeight, 'targetHeight', 720),
+      ],
+    );
+
+    blocTest<ImageResizeBloc, ImageResizeState>(
       'ImageResizeReset resets state to initial defaults',
       build: () => ImageResizeBloc(),
       seed: () => const ImageResizeState(

@@ -226,6 +226,7 @@ class _DimensionFieldsState extends State<_DimensionFields> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final isCustom = state.preset == ResizePreset.custom;
+    final isEditable = state.preset != ResizePreset.indianPassport;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,13 +291,15 @@ class _DimensionFieldsState extends State<_DimensionFields> {
             Expanded(
               child: TextField(
                 controller: _wCtrl,
-                enabled: isCustom,
+                enabled: isEditable,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
                   labelText: 'Width (px)',
                   border: const OutlineInputBorder(),
-                  helperText: !isCustom ? 'Fixed by preset' : null,
+                  helperText: !isEditable 
+                      ? 'Fixed by preset' 
+                      : (!isCustom ? 'Locked to 1:1 ratio' : null),
                 ),
                 onChanged: (v) {
                   final w = int.tryParse(v);
@@ -312,19 +315,21 @@ class _DimensionFieldsState extends State<_DimensionFields> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Icon(
                 state.lockAspect ? Icons.link_rounded : Icons.link_off_rounded,
-                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: isCustom ? 1.0 : 0.5),
+                color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: isEditable ? 1.0 : 0.5),
               ),
             ),
             Expanded(
               child: TextField(
                 controller: _hCtrl,
-                enabled: isCustom,
+                enabled: isEditable,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
                   labelText: 'Height (px)',
                   border: const OutlineInputBorder(),
-                  helperText: !isCustom ? 'Fixed by preset' : null,
+                  helperText: !isEditable 
+                      ? 'Fixed by preset' 
+                      : (!isCustom ? 'Locked to 1:1 ratio' : null),
                 ),
                 onChanged: (v) {
                   final h = int.tryParse(v);
