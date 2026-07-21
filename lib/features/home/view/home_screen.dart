@@ -574,7 +574,7 @@ class _HeroSectionState extends State<_HeroSection>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 8),
+      duration: const Duration(seconds: 18),
     )..repeat(reverse: true);
   }
 
@@ -627,7 +627,7 @@ class _HeroSectionState extends State<_HeroSection>
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            // 1. Animated moving gradient banner with bottom fade mask
+            // 1. Animated moving gradient banner with border-free bottom fade mask
             AnimatedBuilder(
               animation: _controller,
               builder: (context, child) {
@@ -651,10 +651,11 @@ class _HeroSectionState extends State<_HeroSection>
                       colors: [
                         Colors.black,
                         Colors.black,
-                        Colors.black54,
+                        Colors.black87,
+                        Colors.black38,
                         Colors.transparent,
                       ],
-                      stops: [0.0, 0.45, 0.75, 1.0],
+                      stops: [0.0, 0.35, 0.65, 0.85, 1.0],
                     ).createShader(rect);
                   },
                   blendMode: BlendMode.dstIn,
@@ -679,10 +680,6 @@ class _HeroSectionState extends State<_HeroSection>
                                 colorScheme.tertiary.withValues(alpha: 0.08),
                                 Colors.transparent,
                               ],
-                      ),
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(36),
-                        bottomRight: Radius.circular(36),
                       ),
                     ),
                     padding: const EdgeInsets.fromLTRB(24, 28, 24, 60),
