@@ -558,31 +558,8 @@ class _HomeDrawer extends StatelessWidget {
 
 // ── Hero Section with Dynamic Greetings & Overlapping Theme-Aware Cards ──────
 
-class _HeroSection extends StatefulWidget {
+class _HeroSection extends StatelessWidget {
   const _HeroSection();
-
-  @override
-  State<_HeroSection> createState() => _HeroSectionState();
-}
-
-class _HeroSectionState extends State<_HeroSection>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 18),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -627,134 +604,117 @@ class _HeroSectionState extends State<_HeroSection>
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            // 1. Animated moving gradient banner with border-free bottom fade mask
-            AnimatedBuilder(
-              animation: _controller,
-              builder: (context, child) {
-                final double progress = _controller.value;
-                final double angle = progress * 2 * math.pi;
-
-                final Alignment beginAlignment = Alignment(
-                  math.cos(angle),
-                  math.sin(angle),
-                );
-                final Alignment endAlignment = Alignment(
-                  math.cos(angle + math.pi),
-                  math.sin(angle + math.pi),
-                );
-
-                return ShaderMask(
-                  shaderCallback: (rect) {
-                    return const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black,
-                        Colors.black,
-                        Colors.black87,
-                        Colors.black38,
-                        Colors.transparent,
-                      ],
-                      stops: [0.0, 0.35, 0.65, 0.85, 1.0],
-                    ).createShader(rect);
-                  },
-                  blendMode: BlendMode.dstIn,
-                  child: Container(
-                    width: double.infinity,
-                    height: 210,
-                    margin: const EdgeInsets.only(bottom: 70),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: beginAlignment,
-                        end: endAlignment,
-                        colors: isDark
-                            ? [
-                                colorScheme.primary.withValues(alpha: 0.35),
-                                colorScheme.secondary.withValues(alpha: 0.20),
-                                colorScheme.tertiary.withValues(alpha: 0.15),
-                                Colors.transparent,
-                              ]
-                            : [
-                                colorScheme.primary.withValues(alpha: 0.22),
-                                colorScheme.secondary.withValues(alpha: 0.14),
-                                colorScheme.tertiary.withValues(alpha: 0.08),
-                                Colors.transparent,
-                              ],
-                      ),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 60),
-                    child: child,
-                  ),
-                );
+            // 1. Static theme-aware top-to-bottom linear gradient banner with bottom fade mask
+            ShaderMask(
+              shaderCallback: (rect) {
+                return const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black,
+                    Colors.black,
+                    Colors.black87,
+                    Colors.black38,
+                    Colors.transparent,
+                  ],
+                  stops: [0.0, 0.4, 0.7, 0.88, 1.0],
+                ).createShader(rect);
               },
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              greetingIcon,
-                              color: isDark ? Colors.amber[300] : Colors.amber[700],
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              greeting,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: isDark ? Colors.white70 : const Color(0xFF475569),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+              blendMode: BlendMode.dstIn,
+              child: Container(
+                width: double.infinity,
+                height: 210,
+                margin: const EdgeInsets.only(bottom: 70),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isDark
+                        ? [
+                            colorScheme.primary.withValues(alpha: 0.28),
+                            colorScheme.secondary.withValues(alpha: 0.12),
+                            colorScheme.tertiary.withValues(alpha: 0.04),
+                            Colors.transparent,
+                          ]
+                        : [
+                            colorScheme.primary.withValues(alpha: 0.16),
+                            colorScheme.secondary.withValues(alpha: 0.06),
+                            colorScheme.tertiary.withValues(alpha: 0.02),
+                            Colors.transparent,
                           ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Privacy Advocate',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.8,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'All tools process entirely on-device.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: isDark ? Colors.white54 : const Color(0xFF64748B),
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                    ),
+                    stops: const [0.0, 0.45, 0.8, 1.0],
                   ),
-                  // Decorative custom-designed premium shield/privacy badge
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : Colors.black.withValues(alpha: 0.03),
-                      shape: BoxShape.circle,
-                      border: Border.all(
+                ),
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 60),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                greetingIcon,
+                                color: isDark ? Colors.amber[300] : Colors.amber[700],
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                greeting,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Privacy Advocate',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.8,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'All tools process entirely on-device.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Decorative custom-designed premium shield/privacy badge
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
                         color: isDark
-                            ? Colors.white.withValues(alpha: 0.12)
-                            : Colors.black.withValues(alpha: 0.06),
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : Colors.black.withValues(alpha: 0.03),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.12)
+                              : Colors.black.withValues(alpha: 0.06),
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.verified_user_rounded,
+                          color: colorScheme.primary,
+                          size: 38,
+                        ),
                       ),
                     ),
-                    child: Center(
-                      child: Icon(
-                        Icons.verified_user_rounded,
-                        color: colorScheme.primary,
-                        size: 38,
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             // 2. Overlapping cards row
