@@ -38,3 +38,52 @@ class PdfAnnotationText extends Equatable {
   List<Object?> get props =>
       [pageNumber, normalizedX, normalizedY, text, fontSize, colorARGB];
 }
+
+class PdfTextReplacement extends Equatable {
+  const PdfTextReplacement({
+    required this.pageNumber,
+    required this.findText,
+    required this.replaceText,
+    required this.fontSize,
+    required this.colorARGB,
+    this.backgroundColorARGB = 0xFFFFFFFF,
+    this.normalizedX,
+    this.normalizedY,
+    this.normalizedWidth,
+    this.normalizedHeight,
+    this.fontName,
+    this.isBold = false,
+    this.isItalic = false,
+  });
+
+  final int pageNumber; // 0 for all pages, or specific page number
+  final String findText;
+  final String replaceText;
+  final double fontSize;
+  final int colorARGB;
+  final int backgroundColorARGB;
+  final double? normalizedX;
+  final double? normalizedY;
+  final double? normalizedWidth;
+  final double? normalizedHeight;
+  final String? fontName;
+  final bool isBold;
+  final bool isItalic;
+
+  @override
+  List<Object?> get props => [
+        pageNumber,
+        findText,
+        replaceText,
+        fontSize,
+        colorARGB,
+        backgroundColorARGB,
+        normalizedX,
+        normalizedY,
+        normalizedWidth,
+        normalizedHeight,
+        fontName,
+        isBold,
+        isItalic,
+      ];
+}

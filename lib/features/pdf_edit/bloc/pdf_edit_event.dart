@@ -70,6 +70,55 @@ final class PdfEditTextAdded extends PdfEditEvent {
       [pageNumber, normalizedX, normalizedY, text, fontSize];
 }
 
+final class PdfTextReplacementAdded extends PdfEditEvent {
+  const PdfTextReplacementAdded({
+    required this.pageNumber,
+    required this.findText,
+    required this.replaceText,
+    required this.fontSize,
+    required this.colorARGB,
+    this.backgroundColorARGB = 0xFFFFFFFF,
+    this.normalizedX,
+    this.normalizedY,
+    this.normalizedWidth,
+    this.normalizedHeight,
+    this.fontName,
+    this.isBold = false,
+    this.isItalic = false,
+  });
+
+  final int pageNumber;
+  final String findText;
+  final String replaceText;
+  final double fontSize;
+  final int colorARGB;
+  final int backgroundColorARGB;
+  final double? normalizedX;
+  final double? normalizedY;
+  final double? normalizedWidth;
+  final double? normalizedHeight;
+  final String? fontName;
+  final bool isBold;
+  final bool isItalic;
+
+  @override
+  List<Object?> get props => [
+        pageNumber,
+        findText,
+        replaceText,
+        fontSize,
+        colorARGB,
+        backgroundColorARGB,
+        normalizedX,
+        normalizedY,
+        normalizedWidth,
+        normalizedHeight,
+        fontName,
+        isBold,
+        isItalic,
+      ];
+}
+
 final class PdfEditUndo extends PdfEditEvent {
   const PdfEditUndo();
 }

@@ -1,10 +1,10 @@
 part of 'pdf_edit_bloc.dart';
 
-enum PdfEditMode { draw, text }
+enum PdfEditMode { draw, text, replaceText }
 
 enum PdfEditStatus { idle, processing, success, failure }
 
-enum PdfEditHistoryAction { stroke, text }
+enum PdfEditHistoryAction { stroke, text, replacement }
 
 class PdfEditState extends Equatable {
   const PdfEditState({
@@ -15,6 +15,7 @@ class PdfEditState extends Equatable {
     this.strokeWidth = 4.0,
     this.strokes = const [],
     this.texts = const [],
+    this.replacements = const [],
     this.history = const [],
     this.status = PdfEditStatus.idle,
     this.outputFile,
@@ -28,12 +29,13 @@ class PdfEditState extends Equatable {
   final double strokeWidth;
   final List<PdfAnnotationStroke> strokes;
   final List<PdfAnnotationText> texts;
+  final List<PdfTextReplacement> replacements;
   final List<PdfEditHistoryAction> history;
   final PdfEditStatus status;
   final File? outputFile;
   final String? errorMessage;
 
-  bool get hasEdits => strokes.isNotEmpty || texts.isNotEmpty;
+  bool get hasEdits => strokes.isNotEmpty || texts.isNotEmpty || replacements.isNotEmpty;
 
   PdfEditState copyWith({
     int? currentPage,
@@ -42,6 +44,7 @@ class PdfEditState extends Equatable {
     double? strokeWidth,
     List<PdfAnnotationStroke>? strokes,
     List<PdfAnnotationText>? texts,
+    List<PdfTextReplacement>? replacements,
     List<PdfEditHistoryAction>? history,
     PdfEditStatus? status,
     File? outputFile,
@@ -55,6 +58,7 @@ class PdfEditState extends Equatable {
         strokeWidth: strokeWidth ?? this.strokeWidth,
         strokes: strokes ?? this.strokes,
         texts: texts ?? this.texts,
+        replacements: replacements ?? this.replacements,
         history: history ?? this.history,
         status: status ?? this.status,
         outputFile: outputFile ?? this.outputFile,
@@ -70,6 +74,7 @@ class PdfEditState extends Equatable {
         strokeWidth,
         strokes,
         texts,
+        replacements,
         history,
         status,
         outputFile,

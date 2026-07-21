@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,7 @@ import 'package:ptk_app/core/domain/entities/pdf_document.dart';
 import 'package:ptk_app/features/pdf_edit/bloc/pdf_edit_bloc.dart';
 import 'package:ptk_app/features/pdf_edit/domain/pdf_annotation.dart';
 import 'package:ptk_app/shared/widgets/result_sheet.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
 class PdfEditScreen extends StatelessWidget {
   const PdfEditScreen({required this.document, super.key});
@@ -98,18 +100,309 @@ class _PdfEditBody extends StatefulWidget {
   State<_PdfEditBody> createState() => _PdfEditBodyState();
 }
 
+class TappedTextDetails {
+  const TappedTextDetails({
+    required this.text,
+    required this.normalizedX,
+    required this.normalizedY,
+    required this.normalizedWidth,
+    required this.normalizedHeight,
+    this.fontName = '',
+    this.fontSize = 0.0,
+    this.isBold = false,
+    this.isItalic = false,
+  });
+
+  final String text;
+  final double normalizedX;
+  final double normalizedY;
+  final double normalizedWidth;
+  final double normalizedHeight;
+  final String fontName;
+  final double fontSize;
+  final bool isBold;
+  final bool isItalic;
+}
+
+class ActiveInlineEdit {
+  ActiveInlineEdit({
+    required this.findText,
+    required this.initialText,
+    required this.normalizedX,
+    required this.normalizedY,
+    required this.normalizedWidth,
+    required this.normalizedHeight,
+    required this.isExistingText,
+  });
+
+  final String findText;
+  final String initialText;
+  final double normalizedX;
+  final double normalizedY;
+  final double normalizedWidth;
+  final double normalizedHeight;
+  final bool isExistingText;
+}
+
 class _PdfEditBodyState extends State<_PdfEditBody> {
+  ActiveInlineEdit? _activeInlineEdit;
+
   Future<void> _onCanvasTap(double nx, double ny) async {
-    final text = await _showTextInputSheet();
-    if (text != null && text.isNotEmpty && mounted) {
-      context.read<PdfEditBloc>().add(PdfEditTextAdded(
-            pageNumber: context.read<PdfEditBloc>().state.currentPage,
+    final docState = context.read<PdfEditBloc>().state;
+
+    final tappedDetails = await _findTextAtNormalizedPoint(
+      docState.document.file.path,
+      docState.currentPage,
+      nx,
+      ny,
+    );
+
+    if (!mounted) return;
+
+    final details = tappedDetails ??
+        TappedTextDetails(
+          text: '',
+          normalizedX: nx,
+          normalizedY: ny,
+          normalizedWidth: 0.2,
+          normalizedHeight: 0.03,
+        );
+
+    setState(() {
+      _activeInlineEdit = ActiveInlineEdit(
+        findText: details.text,
+        initialText: details.text,
+        normalizedX: details.normalizedX,
+        normalizedY: details.normalizedY,
+        normalizedWidth: details.normalizedWidth,
+        normalizedHeight: details.normalizedHeight,
+        isExistingText: tappedDetails != null,
+      );
+    });
+
+    final isExisting = tappedDetails != null;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _LiveTextEditSheet(
+        tappedDetails: details,
+        isExistingText: isExisting,
+        onChanged: ({
+          required String text,
+          required double fontSize,
+          required bool isBold,
+          required bool isItalic,
+          required String fontName,
+          required int colorARGB,
+        }) {
+          final bloc = context.read<PdfEditBloc>();
+          if (isExisting) {
+            bloc.add(PdfTextReplacementAdded(
+              pageNumber: bloc.state.currentPage,
+              findText: details.text,
+              replaceText: text,
+              fontSize: fontSize,
+              colorARGB: colorARGB,
+              normalizedX: details.normalizedX,
+              normalizedY: details.normalizedY,
+              normalizedWidth: details.normalizedWidth,
+              normalizedHeight: details.normalizedHeight,
+              fontName: fontName,
+              isBold: isBold,
+              isItalic: isItalic,
+            ));
+          } else {
+            if (text.isNotEmpty) {
+              bloc.add(PdfEditTextAdded(
+                pageNumber: bloc.state.currentPage,
+                normalizedX: details.normalizedX,
+                normalizedY: details.normalizedY,
+                text: text,
+                fontSize: fontSize > 0 ? fontSize : 16.0,
+              ));
+            }
+          }
+        },
+      ),
+    ).whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _activeInlineEdit = null;
+        });
+      }
+    });
+  }
+
+  String _cleanFontName(String raw) {
+    String clean = raw;
+    if (clean.contains('+')) {
+      clean = clean.split('+').last;
+    }
+    return clean.trim();
+  }
+
+  Future<TappedTextDetails?> _findTextAtNormalizedPoint(
+    String filePath,
+    int pageNumber,
+    double nx,
+    double ny,
+  ) async {
+    try {
+      final bytes = await File(filePath).readAsBytes();
+      final doc = sf.PdfDocument(inputBytes: bytes);
+      if (pageNumber > doc.pages.count) {
+        doc.dispose();
+        return null;
+      }
+
+      final page = doc.pages[pageNumber - 1];
+      final pageWidth = page.size.width;
+      final pageHeight = page.size.height;
+
+      final targetX = nx * pageWidth;
+      final targetY = ny * pageHeight;
+
+      final extractor = sf.PdfTextExtractor(doc);
+      final lines = extractor.extractTextLines(
+        startPageIndex: pageNumber - 1,
+        endPageIndex: pageNumber - 1,
+      );
+
+      TappedTextDetails? details;
+      double minDistance = double.infinity;
+      TappedTextDetails? nearestDetails;
+
+      for (final line in lines) {
+        for (final word in line.wordCollection) {
+          final fName = _cleanFontName(word.fontName.isNotEmpty ? word.fontName : line.fontName);
+          final fSize = word.fontSize > 0 ? word.fontSize : (line.fontSize > 0 ? line.fontSize : word.bounds.height * 0.85);
+          final styles = word.fontStyle.isNotEmpty ? word.fontStyle : line.fontStyle;
+          final isB = styles.contains(sf.PdfFontStyle.bold) ||
+              fName.toLowerCase().contains('bold') ||
+              fName.toLowerCase().contains('-b') ||
+              fName.toLowerCase().contains('black') ||
+              fName.toLowerCase().contains('heavy');
+          final isI = styles.contains(sf.PdfFontStyle.italic) ||
+              fName.toLowerCase().contains('italic') ||
+              fName.toLowerCase().contains('oblique') ||
+              fName.toLowerCase().contains('-i');
+
+          final inflated = word.bounds.inflate(6);
+          if (inflated.contains(Offset(targetX, targetY))) {
+            details = TappedTextDetails(
+              text: word.text.trim(),
+              normalizedX: word.bounds.left / pageWidth,
+              normalizedY: word.bounds.top / pageHeight,
+              normalizedWidth: word.bounds.width / pageWidth,
+              normalizedHeight: word.bounds.height / pageHeight,
+              fontName: fName,
+              fontSize: fSize,
+              isBold: isB,
+              isItalic: isI,
+            );
+            break;
+          }
+
+          // Calculate distance to word center for nearby fallback
+          final center = word.bounds.center;
+          final dist = (center - Offset(targetX, targetY)).distance;
+          if (dist < minDistance) {
+            minDistance = dist;
+            nearestDetails = TappedTextDetails(
+              text: '',
+              normalizedX: nx,
+              normalizedY: ny,
+              normalizedWidth: 0.2,
+              normalizedHeight: 0.03,
+              fontName: fName,
+              fontSize: fSize,
+              isBold: isB,
+              isItalic: isI,
+            );
+          }
+        }
+        if (details != null) break;
+
+        final fName = _cleanFontName(line.fontName);
+        final fSize = line.fontSize > 0 ? line.fontSize : line.bounds.height * 0.85;
+        final isB = line.fontStyle.contains(sf.PdfFontStyle.bold) ||
+            fName.toLowerCase().contains('bold') ||
+            fName.toLowerCase().contains('-b') ||
+            fName.toLowerCase().contains('black');
+        final isI = line.fontStyle.contains(sf.PdfFontStyle.italic) ||
+            fName.toLowerCase().contains('italic') ||
+            fName.toLowerCase().contains('oblique') ||
+            fName.toLowerCase().contains('-i');
+
+        final lineInflated = line.bounds.inflate(6);
+        if (lineInflated.contains(Offset(targetX, targetY))) {
+          details = TappedTextDetails(
+            text: line.text.trim(),
+            normalizedX: line.bounds.left / pageWidth,
+            normalizedY: line.bounds.top / pageHeight,
+            normalizedWidth: line.bounds.width / pageWidth,
+            normalizedHeight: line.bounds.height / pageHeight,
+            fontName: fName,
+            fontSize: fSize,
+            isBold: isB,
+            isItalic: isI,
+          );
+          break;
+        }
+
+        // Distance to line center as well
+        final center = line.bounds.center;
+        final dist = (center - Offset(targetX, targetY)).distance;
+        if (dist < minDistance) {
+          minDistance = dist;
+          nearestDetails = TappedTextDetails(
+            text: '',
             normalizedX: nx,
             normalizedY: ny,
-            text: text,
-            fontSize: 16.0,
-          ));
+            normalizedWidth: 0.2,
+            normalizedHeight: 0.03,
+            fontName: fName,
+            fontSize: fSize,
+            isBold: isB,
+            isItalic: isI,
+          );
+        }
+      }
+
+      doc.dispose();
+
+      if (details != null && details.text.isNotEmpty) {
+        return details;
+      }
+
+      // If no direct word hit, return nearest details if within 250 pt distance
+      if (nearestDetails != null && minDistance < 250.0) {
+        return nearestDetails;
+      }
+
+      return null;
+    } catch (_) {
+      return null;
     }
+  }
+
+  void _showFindReplaceSheet({TappedTextDetails? tappedDetails}) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => BlocProvider.value(
+        value: context.read<PdfEditBloc>(),
+        child: _FindReplaceSheet(
+          currentPage: context.read<PdfEditBloc>().state.currentPage,
+          tappedDetails: tappedDetails,
+        ),
+      ),
+    );
   }
 
   Future<String?> _showTextInputSheet() {
@@ -133,6 +426,44 @@ class _PdfEditBodyState extends State<_PdfEditBody> {
 
         return Column(
           children: [
+            if (state.replacements.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: Theme.of(context).colorScheme.primaryContainer,
+                child: Row(
+                  children: [
+                    Icon(Icons.find_replace_rounded,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${state.replacements.length} in-place text replacement(s) ready',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
+                            ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: _showFindReplaceSheet,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4.0),
+                        child: Text(
+                          'Add More',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: SingleChildScrollView(
                 child: _DrawingCanvas(
@@ -140,9 +471,11 @@ class _PdfEditBodyState extends State<_PdfEditBody> {
                   filePath: state.document.file.path,
                   strokes: pageStrokes,
                   texts: pageTexts,
+                  replacements: state.replacements,
                   mode: state.mode,
                   colorARGB: state.selectedColorARGB,
                   strokeWidth: state.strokeWidth,
+                  activeInlineEdit: _activeInlineEdit,
                   onStrokeComplete: (points) =>
                       context.read<PdfEditBloc>().add(PdfEditStrokeCompleted(
                             pageNumber: state.currentPage,
@@ -153,7 +486,10 @@ class _PdfEditBodyState extends State<_PdfEditBody> {
               ),
             ),
             _PageNavigator(state: state),
-            _BottomToolbar(state: state),
+            _BottomToolbar(
+              state: state,
+              onOpenReplaceSheet: _showFindReplaceSheet,
+            ),
           ],
         );
       },
@@ -169,9 +505,11 @@ class _DrawingCanvas extends StatefulWidget {
     required this.filePath,
     required this.strokes,
     required this.texts,
+    required this.replacements,
     required this.mode,
     required this.colorARGB,
     required this.strokeWidth,
+    required this.activeInlineEdit,
     required this.onStrokeComplete,
     required this.onTap,
   });
@@ -180,9 +518,11 @@ class _DrawingCanvas extends StatefulWidget {
   final String filePath;
   final List<PdfAnnotationStroke> strokes;
   final List<PdfAnnotationText> texts;
+  final List<PdfTextReplacement> replacements;
   final PdfEditMode mode;
   final int colorARGB;
   final double strokeWidth;
+  final ActiveInlineEdit? activeInlineEdit;
   final void Function(List<double> normalizedPoints) onStrokeComplete;
   final void Function(double nx, double ny) onTap;
 
@@ -306,8 +646,10 @@ class _DrawingCanvasState extends State<_DrawingCanvas> {
                 CustomPaint(
                   size: Size(w, h),
                   painter: _AnnotationPainter(
+                    pageNumber: widget.pageNumber,
                     strokes: widget.strokes,
                     texts: widget.texts,
+                    replacements: widget.replacements,
                     currentStroke: List.of(_currentStroke),
                     colorARGB: widget.colorARGB,
                     strokeWidth: widget.strokeWidth,
@@ -352,16 +694,20 @@ class _PageRenderResult {
 
 class _AnnotationPainter extends CustomPainter {
   const _AnnotationPainter({
+    required this.pageNumber,
     required this.strokes,
     required this.texts,
+    required this.replacements,
     required this.currentStroke,
     required this.colorARGB,
     required this.strokeWidth,
     required this.canvasSize,
   });
 
+  final int pageNumber;
   final List<PdfAnnotationStroke> strokes;
   final List<PdfAnnotationText> texts;
+  final List<PdfTextReplacement> replacements;
   final List<Offset> currentStroke;
   final int colorARGB;
   final double strokeWidth;
@@ -369,6 +715,11 @@ class _AnnotationPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    for (final r in replacements) {
+      if (r.pageNumber == 0 || r.pageNumber == pageNumber) {
+        _drawReplacement(canvas, r);
+      }
+    }
     for (final s in strokes) {
       _drawStroke(canvas, s);
     }
@@ -376,6 +727,74 @@ class _AnnotationPainter extends CustomPainter {
       _drawText(canvas, t);
     }
     _drawCurrentStroke(canvas);
+  }
+
+  void _drawReplacement(Canvas canvas, PdfTextReplacement r) {
+    if (r.normalizedX == null ||
+        r.normalizedY == null ||
+        r.normalizedWidth == null ||
+        r.normalizedHeight == null) {
+      return;
+    }
+
+    final x = r.normalizedX! * canvasSize.width;
+    final y = r.normalizedY! * canvasSize.height;
+    final w = r.normalizedWidth! * canvasSize.width;
+    final h = r.normalizedHeight! * canvasSize.height;
+
+    final maskRect = Rect.fromLTWH(x - 1, y - 1, w + 2, h + 2);
+
+    // Mask original text instantly on canvas
+    canvas.drawRect(
+      maskRect,
+      Paint()
+        ..color = Color(r.backgroundColorARGB)
+        ..style = PaintingStyle.fill,
+    );
+
+    // Draw live replacement text
+    final color = Color(r.colorARGB);
+    final fontWeight = r.isBold ? FontWeight.bold : FontWeight.normal;
+    final fontStyle = r.isItalic ? FontStyle.italic : FontStyle.normal;
+
+    String? fontFamily;
+    if (r.fontName != null && r.fontName!.isNotEmpty) {
+      final fn = r.fontName!.toLowerCase();
+      if (fn.contains('courier') || fn.contains('mono') || fn.contains('code') || fn.contains('fixed')) {
+        fontFamily = 'monospace';
+      } else if (fn.contains('times') || fn.contains('serif') || fn.contains('roman') || fn.contains('georgia')) {
+        fontFamily = 'serif';
+      } else {
+        fontFamily = 'sans-serif';
+      }
+    }
+
+    final fontSize = r.fontSize > 0
+        ? r.fontSize
+        : ((h > 4 ? h * 0.85 : 13.0).clamp(8.0, 72.0));
+
+    final tp = ui.ParagraphBuilder(
+      ui.ParagraphStyle(
+        textDirection: ui.TextDirection.ltr,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        fontStyle: fontStyle,
+        fontFamily: fontFamily,
+      ),
+    )
+      ..pushStyle(ui.TextStyle(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        fontStyle: fontStyle,
+        fontFamily: fontFamily,
+      ))
+      ..addText(r.replaceText);
+
+    final paragraph = tp.build()
+      ..layout(ui.ParagraphConstraints(width: canvasSize.width - x));
+
+    canvas.drawParagraph(paragraph, Offset(x, y));
   }
 
   void _drawStroke(Canvas canvas, PdfAnnotationStroke stroke) {
@@ -401,17 +820,18 @@ class _AnnotationPainter extends CustomPainter {
     final x = text.normalizedX * canvasSize.width;
     final y = text.normalizedY * canvasSize.height;
     final color = Color(text.colorARGB);
+    final fontSize = text.fontSize > 0 ? text.fontSize : 14.0;
 
     final tp = ui.ParagraphBuilder(
       ui.ParagraphStyle(
         textDirection: ui.TextDirection.ltr,
-        fontSize: 13,
+        fontSize: fontSize,
         fontWeight: FontWeight.w600,
       ),
     )
       ..pushStyle(ui.TextStyle(
         color: color,
-        fontSize: 13,
+        fontSize: fontSize,
         fontWeight: FontWeight.w600,
         shadows: [
           const ui.Shadow(color: Colors.white, blurRadius: 3),
@@ -465,6 +885,7 @@ class _AnnotationPainter extends CustomPainter {
   bool shouldRepaint(_AnnotationPainter old) =>
       old.strokes != strokes ||
       old.texts != texts ||
+      old.replacements != replacements ||
       old.currentStroke != currentStroke ||
       old.colorARGB != colorARGB ||
       old.strokeWidth != strokeWidth;
@@ -541,8 +962,13 @@ class _PageNavigator extends StatelessWidget {
 // ── Bottom toolbar ────────────────────────────────────────────────────────────
 
 class _BottomToolbar extends StatelessWidget {
-  const _BottomToolbar({required this.state});
+  const _BottomToolbar({
+    required this.state,
+    required this.onOpenReplaceSheet,
+  });
+
   final PdfEditState state;
+  final VoidCallback onOpenReplaceSheet;
 
   static const _palette = [
     0xFF000000,
@@ -584,11 +1010,23 @@ class _BottomToolbar extends StatelessWidget {
                 const SizedBox(width: 8),
                 _ModeChip(
                   icon: Icons.text_fields_rounded,
-                  label: 'Text',
+                  label: 'Add Text',
                   selected: state.mode == PdfEditMode.text,
                   onTap: () => context
                       .read<PdfEditBloc>()
                       .add(const PdfEditModeChanged(PdfEditMode.text)),
+                ),
+                const SizedBox(width: 8),
+                _ModeChip(
+                  icon: Icons.find_replace_rounded,
+                  label: 'Replace',
+                  selected: state.mode == PdfEditMode.replaceText,
+                  onTap: () {
+                    context
+                        .read<PdfEditBloc>()
+                        .add(const PdfEditModeChanged(PdfEditMode.replaceText));
+                    onOpenReplaceSheet();
+                  },
                 ),
                 const Spacer(),
                 ..._palette.map(
@@ -597,9 +1035,9 @@ class _BottomToolbar extends StatelessWidget {
                         .read<PdfEditBloc>()
                         .add(PdfEditColorChanged(c)),
                     child: Container(
-                      width: 26,
-                      height: 26,
-                      margin: const EdgeInsets.only(left: 5),
+                      width: 24,
+                      height: 24,
+                      margin: const EdgeInsets.only(left: 4),
                       decoration: BoxDecoration(
                         color: Color(c),
                         shape: BoxShape.circle,
@@ -692,7 +1130,7 @@ class _ModeChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? cs.primaryContainer : cs.surfaceContainerLow,
           borderRadius: BorderRadius.circular(20),
@@ -705,10 +1143,10 @@ class _ModeChip extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 16,
+              size: 15,
               color: selected ? cs.primary : cs.onSurfaceVariant,
             ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 4),
             Text(
               label,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -719,6 +1157,184 @@ class _ModeChip extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ── In-Place Find & Replace sheet ──────────────────────────────────────────────
+
+class _FindReplaceSheet extends StatefulWidget {
+  const _FindReplaceSheet({
+    required this.currentPage,
+    this.tappedDetails,
+  });
+  final int currentPage;
+  final TappedTextDetails? tappedDetails;
+
+  @override
+  State<_FindReplaceSheet> createState() => _FindReplaceSheetState();
+}
+
+class _FindReplaceSheetState extends State<_FindReplaceSheet> {
+  late final TextEditingController _findController;
+  final _replaceController = TextEditingController();
+  bool _allPages = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _findController = TextEditingController(text: widget.tappedDetails?.text ?? '');
+  }
+
+  @override
+  void dispose() {
+    _findController.dispose();
+    _replaceController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final find = _findController.text.trim();
+    final replace = _replaceController.text;
+    if (find.isNotEmpty) {
+      context.read<PdfEditBloc>().add(
+            PdfTextReplacementAdded(
+              pageNumber: _allPages ? 0 : widget.currentPage,
+              findText: find,
+              replaceText: replace,
+              fontSize: 0, // auto size
+              colorARGB: context.read<PdfEditBloc>().state.selectedColorARGB,
+              normalizedX: widget.tappedDetails?.normalizedX,
+              normalizedY: widget.tappedDetails?.normalizedY,
+              normalizedWidth: widget.tappedDetails?.normalizedWidth,
+              normalizedHeight: widget.tappedDetails?.normalizedHeight,
+            ),
+          );
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final hasTappedText = widget.tappedDetails != null && widget.tappedDetails!.text.isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+        left: 20,
+        right: 20,
+        top: 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.find_replace_rounded,
+                    color: colorScheme.primary, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Edit / Replace Text in PDF',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          if (hasTappedText) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: colorScheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.touch_app_rounded, size: 14, color: colorScheme.onSecondaryContainer),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Selected text from tap: "${widget.tappedDetails?.text}"',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSecondaryContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          TextField(
+            controller: _findController,
+            autofocus: !hasTappedText,
+            decoration: InputDecoration(
+              labelText: 'Text to Find / Update',
+              hintText: 'Enter exact text existing in PDF…',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              filled: true,
+              fillColor: colorScheme.surfaceContainerLow,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _replaceController,
+            autofocus: hasTappedText,
+            decoration: InputDecoration(
+              labelText: 'New Text',
+              hintText: 'Enter replacement text…',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              filled: true,
+              fillColor: colorScheme.surfaceContainerLow,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SwitchListTile(
+            title: const Text('Apply across all pages'),
+            subtitle: Text(_allPages
+                ? 'Replaces across entire document'
+                : 'Replaces on Page ${widget.currentPage} only'),
+            value: _allPages,
+            onChanged: (val) => setState(() => _allPages = val),
+            contentPadding: EdgeInsets.zero,
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _submit,
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Apply Edit'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }
@@ -818,4 +1434,330 @@ class _TextInputSheetState extends State<_TextInputSheet> {
   }
 
   void _submit() => Navigator.of(context).pop(_controller.text.trim());
+}
+
+// ── Live Text Edit Bottom Sheet ────────────────────────────────────────────────
+
+typedef LiveTextEditCallback = void Function({
+  required String text,
+  required double fontSize,
+  required bool isBold,
+  required bool isItalic,
+  required String fontName,
+  required int colorARGB,
+});
+
+class _LiveTextEditSheet extends StatefulWidget {
+  const _LiveTextEditSheet({
+    required this.tappedDetails,
+    required this.isExistingText,
+    required this.onChanged,
+  });
+
+  final TappedTextDetails tappedDetails;
+  final bool isExistingText;
+  final LiveTextEditCallback onChanged;
+
+  @override
+  State<_LiveTextEditSheet> createState() => _LiveTextEditSheetState();
+}
+
+class _LiveTextEditSheetState extends State<_LiveTextEditSheet> {
+  late final TextEditingController _controller;
+  late double _fontSize;
+  late bool _isBold;
+  late bool _isItalic;
+  late String _fontFamily;
+  late int _colorARGB;
+
+  static const List<int> _colorPalette = [
+    0xFF000000, // Black
+    0xFF37474F, // Dark Slate
+    0xFF1565C0, // Deep Blue
+    0xFFC62828, // Red
+    0xFF2E7D32, // Green
+    0xFF6A1B9A, // Purple
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.tappedDetails.text);
+    _fontSize = (widget.tappedDetails.fontSize > 0)
+        ? widget.tappedDetails.fontSize.clamp(8.0, 72.0)
+        : 14.0;
+    _isBold = widget.tappedDetails.isBold;
+    _isItalic = widget.tappedDetails.isItalic;
+
+    final fn = widget.tappedDetails.fontName.toLowerCase();
+    if (fn.contains('courier') || fn.contains('mono') || fn.contains('code')) {
+      _fontFamily = 'Courier';
+    } else if (fn.contains('times') || fn.contains('serif') || fn.contains('roman')) {
+      _fontFamily = 'Times New Roman';
+    } else {
+      _fontFamily = 'Helvetica';
+    }
+
+    _colorARGB = 0xFF000000;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _notifyChange() {
+    widget.onChanged(
+      text: _controller.text,
+      fontSize: _fontSize,
+      isBold: _isBold,
+      isItalic: _isItalic,
+      fontName: _fontFamily,
+      colorARGB: _colorARGB,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: bottomInset + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                widget.isExistingText
+                    ? Icons.edit_note_rounded
+                    : Icons.text_fields_rounded,
+                color: colorScheme.primary,
+                size: 24,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  widget.isExistingText ? 'Edit Selected Text' : 'Add Text to PDF',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLines: 3,
+            minLines: 1,
+            style: TextStyle(
+              fontSize: _fontSize.clamp(12.0, 24.0),
+              fontWeight: _isBold ? FontWeight.bold : FontWeight.normal,
+              fontStyle: _isItalic ? FontStyle.italic : FontStyle.normal,
+              color: Color(_colorARGB),
+            ),
+            decoration: InputDecoration(
+              labelText: widget.isExistingText ? 'Replacement Content' : 'Text Content',
+              hintText: widget.isExistingText
+                  ? 'Type new text or clear to delete…'
+                  : 'Type text to add…',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              filled: true,
+              fillColor: colorScheme.surfaceContainerLow,
+              suffixIcon: _controller.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear_rounded),
+                      onPressed: () {
+                        _controller.clear();
+                        _notifyChange();
+                        setState(() {});
+                      },
+                    )
+                  : null,
+            ),
+            onChanged: (val) {
+              _notifyChange();
+              setState(() {});
+            },
+            onSubmitted: (_) => Navigator.of(context).pop(),
+          ),
+          const SizedBox(height: 12),
+
+          // ── Formatting controls bar ──────────────────────────────────────────
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  // Bold Button
+                  IconButton.filledTonal(
+                    onPressed: () {
+                      setState(() => _isBold = !_isBold);
+                      _notifyChange();
+                    },
+                    icon: const Text('B', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    isSelected: _isBold,
+                    style: IconButton.styleFrom(
+                      backgroundColor: _isBold ? colorScheme.primaryContainer : null,
+                      foregroundColor: _isBold ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant,
+                    ),
+                    tooltip: 'Bold',
+                  ),
+                  const SizedBox(width: 4),
+
+                  // Italic Button
+                  IconButton.filledTonal(
+                    onPressed: () {
+                      setState(() => _isItalic = !_isItalic);
+                      _notifyChange();
+                    },
+                    icon: const Text('I', style: TextStyle(fontStyle: FontStyle.italic, fontWeight: FontWeight.bold, fontSize: 16)),
+                    isSelected: _isItalic,
+                    style: IconButton.styleFrom(
+                      backgroundColor: _isItalic ? colorScheme.primaryContainer : null,
+                      foregroundColor: _isItalic ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant,
+                    ),
+                    tooltip: 'Italic',
+                  ),
+                  const SizedBox(width: 8),
+                  const SizedBox(height: 20, child: VerticalDivider(width: 1)),
+                  const SizedBox(width: 8),
+
+                  // Font Size - / +
+                  IconButton(
+                    icon: const Icon(Icons.remove_rounded, size: 18),
+                    onPressed: () {
+                      if (_fontSize > 8) {
+                        setState(() => _fontSize -= 1);
+                        _notifyChange();
+                      }
+                    },
+                    tooltip: 'Decrease font size',
+                  ),
+                  Text(
+                    '${_fontSize.round()} pt',
+                    style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    onPressed: () {
+                      if (_fontSize < 72) {
+                        setState(() => _fontSize += 1);
+                        _notifyChange();
+                      }
+                    },
+                    tooltip: 'Increase font size',
+                  ),
+                  const SizedBox(width: 8),
+                  const SizedBox(height: 20, child: VerticalDivider(width: 1)),
+                  const SizedBox(width: 8),
+
+                  // Font Family Selector
+                  DropdownButton<String>(
+                    value: _fontFamily,
+                    underline: const SizedBox(),
+                    items: const [
+                      DropdownMenuItem(value: 'Helvetica', child: Text('Sans-Serif')),
+                      DropdownMenuItem(value: 'Times New Roman', child: Text('Serif')),
+                      DropdownMenuItem(value: 'Courier', child: Text('Monospace')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() => _fontFamily = val);
+                        _notifyChange();
+                      }
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  const SizedBox(height: 20, child: VerticalDivider(width: 1)),
+                  const SizedBox(width: 8),
+
+                  // Color Picker Swatches
+                  ..._colorPalette.map((c) {
+                    final selected = _colorARGB == c;
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() => _colorARGB = c);
+                        _notifyChange();
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: Color(c),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: selected ? colorScheme.primary : Colors.grey.shade400,
+                            width: selected ? 2.5 : 1,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              if (widget.isExistingText) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      _controller.clear();
+                      _notifyChange();
+                      Navigator.of(context).pop();
+                    },
+                    icon: Icon(Icons.delete_outline_rounded,
+                        color: colorScheme.error, size: 18),
+                    label: Text('Delete Text',
+                        style: TextStyle(color: colorScheme.error)),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: colorScheme.error),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Done'),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
