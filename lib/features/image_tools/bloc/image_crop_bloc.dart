@@ -170,7 +170,7 @@ List<int> _cropImage(
   );
   return switch (ext) {
     'png' => img.encodePng(cropped, level: 9),
-    'webp' => img.encodeJpg(cropped, quality: 85),
+    'webp' => img.encodePng(cropped, level: 9),
     'bmp' => img.encodeBmp(cropped),
     'gif' => img.encodeGif(cropped),
     'tiff' || 'tif' => img.encodeTiff(cropped),

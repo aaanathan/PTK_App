@@ -56,5 +56,14 @@ abstract final class ModuleRegistry {
     toolCount: 2,
   );
 
-  static const all = [pdf, image, signatures, audio, video, archive];
+  static const qrcode = AppModule(
+    id: 'qrcode',
+    name: 'QR & Barcode',
+    description: 'Generate customizable QR Codes and Barcodes offline',
+    icon: Icons.qr_code_2_rounded,
+    color: Color(0xFFDB2777),
+    toolCount: 2,
+  );
+
+  static const all = [pdf, image, signatures, audio, video, archive, qrcode];
 }

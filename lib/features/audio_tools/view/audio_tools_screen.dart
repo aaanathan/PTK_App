@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ptk_app/features/home/bloc/favorites_bloc.dart';
+import 'package:ptk_app/shared/utils/app_tool_registry.dart';
 import 'package:ptk_app/shared/widgets/feature_tile.dart';
 import 'package:ptk_app/shared/widgets/liquid_glass_card.dart';
 import 'package:ptk_app/features/audio_tools/view/audio_convert_screen.dart';
@@ -93,12 +96,37 @@ class AudioToolsScreen extends StatelessWidget {
               ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                sliver: SliverList.separated(
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemCount: _tools.length,
-                  itemBuilder: (context, i) {
-                    final t = _tools[i];
-                    return FeatureTile(icon: t.$2, label: t.$3, description: t.$4, color: t.$5, onTap: () => _navigate(context, t.$1));
+                sliver: BlocBuilder<FavoritesBloc, FavoritesState>(
+                  builder: (context, favState) {
+                    return SliverList.separated(
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemCount: _tools.length,
+                      itemBuilder: (context, i) {
+                        final t = _tools[i];
+                        final toolId = switch (t.$1) {
+                          _AudioTool.trim => AppToolId.audioTrim,
+                          _AudioTool.merge => AppToolId.audioMerge,
+                          _AudioTool.convert => AppToolId.audioConvert,
+                          _AudioTool.volume => AppToolId.audioVolume,
+                          _AudioTool.speed => AppToolId.audioSpeed,
+                          _AudioTool.reverse => AppToolId.audioReverse,
+                          _AudioTool.extract => AppToolId.audioExtract,
+                          _AudioTool.recorder => AppToolId.audioRecorder,
+                        };
+                        final isFav = favState.favoriteToolIds.contains(toolId.name);
+                        return FeatureTile(
+                          icon: t.$2,
+                          label: t.$3,
+                          description: t.$4,
+                          color: t.$5,
+                          isFavorite: isFav,
+                          onFavoriteTap: () {
+                            context.read<FavoritesBloc>().add(ToggleFavorite(toolId.name));
+                          },
+                          onTap: () => _navigate(context, t.$1),
+                        );
+                      },
+                    );
                   },
                 ),
               ),

@@ -11,6 +11,9 @@ import 'package:ptk_app/shared/theme/app_theme.dart';
 import 'package:ptk_app/shared/theme/theme_bloc.dart';
 import 'package:ptk_app/shared/widgets/app_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ptk_app/features/home/bloc/favorites_bloc.dart';
+import 'package:ptk_app/shared/utils/app_router.dart';
+import 'package:ptk_app/shared/utils/pdf_intent_handler.dart';
 
 void main() async {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
@@ -55,16 +58,27 @@ class PtkApp extends StatelessWidget {
     final engine = SyncfusionPdfEngine();
     final repository = PdfFileRepository(engine: engine);
 
+    // Initialize intent handler to catch open/share intents (splash screen shown only if showOnboarding is true)
+    PdfIntentHandler.initialize(repository, showSplash: showOnboarding);
+
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<PdfRepository>.value(value: repository),
         RepositoryProvider<PdfFileRepository>.value(value: repository),
       ],
-      child: BlocProvider<ThemeBloc>(
-        create: (_) => ThemeBloc(initialThemeMode),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<ThemeBloc>(
+            create: (_) => ThemeBloc(initialThemeMode),
+          ),
+          BlocProvider<FavoritesBloc>(
+            create: (_) => FavoritesBloc()..add(const LoadFavorites()),
+          ),
+        ],
         child: BlocBuilder<ThemeBloc, ThemeState>(
           builder: (context, state) {
             return MaterialApp(
+              navigatorKey: AppRouter.navigatorKey,
               title: 'PrivacyToolKit',
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
@@ -72,11 +86,9 @@ class PtkApp extends StatelessWidget {
               builder: (context, child) {
                 return AppBackground(child: child ?? const SizedBox());
               },
-              home: SplashScreen(
-                nextScreen: showOnboarding
-                    ? _OnboardingGate()
-                    : const HomeScreen(),
-              ),
+              home: showOnboarding
+                  ? SplashScreen(nextScreen: _OnboardingGate())
+                  : const HomeScreen(),
             );
           },
         ),

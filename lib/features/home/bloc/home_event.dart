@@ -25,3 +25,9 @@ final class HomeRemoveRecent extends HomeEvent {
 final class HomeClearOpenedDocument extends HomeEvent {
   const HomeClearOpenedDocument();
 }
+
+final class HomeFileLoaded extends HomeEvent {
+  const HomeFileLoaded(this.document, {this.pendingTool});
+  final PdfDocument document;
+  final Object? pendingTool;
+}

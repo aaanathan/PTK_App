@@ -13,6 +13,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         super(const HomeState()) {
     on<HomeLoadRecent>(_onLoadRecent);
     on<HomeFilePicked>(_onFilePicked);
+    on<HomeFileLoaded>(_onFileLoaded);
     on<HomeRemoveRecent>(_onRemoveRecent);
     on<HomeClearOpenedDocument>(_onClearOpened);
   }
@@ -41,6 +42,18 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       case PdfOperationFailure(message: final msg):
         emit(state.copyWith(status: HomeStatus.failure, errorMessage: msg));
     }
+  }
+
+  Future<void> _onFileLoaded(HomeFileLoaded event, Emitter<HomeState> emit) async {
+    emit(state.copyWith(status: HomeStatus.loading));
+    await _repository.addToRecent(event.document);
+    final updated = await _repository.getRecentDocuments();
+    emit(state.copyWith(
+      status: HomeStatus.success,
+      openedDocument: event.document,
+      recentDocuments: updated,
+      pendingTool: event.pendingTool,
+    ));
   }
 
   Future<void> _onRemoveRecent(

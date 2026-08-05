@@ -1,9 +1,10 @@
 import 'dart:io';
 
 import 'package:equatable/equatable.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit_config.dart';
 import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -63,6 +64,55 @@ class VideoTextOverlayBloc
     emit(state.copyWith(fontSize: event.size));
   }
 
+  Future<String?> _getAvailableFontPath() async {
+    // 1. Try common paths first
+    final commonPaths = [
+      // Android
+      '/system/fonts/Roboto-Regular.ttf',
+      '/system/fonts/DroidSans.ttf',
+      '/system/fonts/NotoSans-Regular.ttf',
+      '/system/fonts/LiberationSans-Regular.ttf',
+      // iOS
+      '/System/Library/Fonts/Cache/Arial.ttf',
+      '/System/Library/Fonts/Core/Arial.ttf',
+      '/System/Library/Fonts/Core/Helvetica.ttf',
+      '/System/Library/Fonts/AppFonts/Arial.ttf',
+      '/System/Library/Fonts/Core/AppleSDGothicNeo.ttc',
+    ];
+    for (final path in commonPaths) {
+      if (await File(path).exists()) {
+        return path;
+      }
+    }
+
+    // 2. Dynamic fallback: search in standard system directories
+    final searchDirs = [
+      '/system/fonts',
+      '/System/Library/Fonts',
+      '/System/Library/Fonts/Cache',
+      '/System/Library/Fonts/Core',
+    ];
+    for (final dirPath in searchDirs) {
+      final dir = Directory(dirPath);
+      if (await dir.exists()) {
+        try {
+          final files = dir.listSync();
+          for (final entity in files) {
+            if (entity is File &&
+                (entity.path.endsWith('.ttf') ||
+                    entity.path.endsWith('.otf') ||
+                    entity.path.endsWith('.ttc'))) {
+              return entity.path;
+            }
+          }
+        } catch (_) {
+          // Ignore directory list permissions errors
+        }
+      }
+    }
+    return null;
+  }
+
   Future<void> _onExecute(
     VideoTextOverlayExecute event,
     Emitter<VideoTextOverlayState> emit,
@@ -77,11 +127,20 @@ class VideoTextOverlayBloc
       final outPath = p.join(tempDir.path, 'ptk_video', 'text_$suffix$ext');
       await Directory(p.dirname(outPath)).create(recursive: true);
 
+      final fontPath = await _getAvailableFontPath();
+      if (fontPath == null) {
+        throw Exception('No system font found on the device');
+      }
+
+      // Register font directories for FFmpeg Kit
+      final fontDir = p.dirname(fontPath);
+      await FFmpegKitConfig.setFontDirectoryList([fontDir]);
+
       // Escape single-quotes in the text for ffmpeg drawtext filter
       final escapedText = state.overlayText.replaceAll("'", r"\'");
       final xy = state.position.toDrawtextXY();
       final fontSize = state.fontSize.toInt();
-      final filter = "drawtext=text='$escapedText':$xy:fontsize=$fontSize:fontcolor=white:box=1:boxcolor=black@0.5:boxborderw=5";
+      final filter = "drawtext=fontfile='$fontPath':text='$escapedText':$xy:fontsize=$fontSize:fontcolor=white:box=1:boxcolor=black@0.5:boxborderw=5";
 
       final session = await FFmpegKit.execute(
         '-i "${state.inputFile!.path}" -vf "$filter" -codec:a copy "$outPath"',

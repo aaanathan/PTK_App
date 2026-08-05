@@ -31,8 +31,12 @@ import 'package:ptk_app/features/reorder/view/reorder_screen.dart';
 import 'package:ptk_app/features/signatures/view/signatures_screen.dart';
 import 'package:ptk_app/features/split/view/split_screen.dart';
 import 'package:ptk_app/features/video_tools/view/video_tools_screen.dart';
+import 'package:ptk_app/features/qrcode_tools/view/qrcode_generator_screen.dart';
+import 'package:ptk_app/features/qrcode_tools/view/qrcode_tools_screen.dart';
 
 abstract final class AppRouter {
+  static final navigatorKey = GlobalKey<NavigatorState>();
+
   static void goModule(BuildContext context, String moduleId) {
     switch (moduleId) {
       case 'pdf':
@@ -47,11 +51,21 @@ abstract final class AppRouter {
         _push(context, const VideoToolsScreen());
       case 'archive':
         _push(context, const ArchiveToolsScreen());
+      case 'qrcode':
+        _push(context, const QrCodeToolsScreen());
     }
+  }
+
+  static void goQrCodeGenerator(BuildContext context, {int initialTab = 0}) {
+    _push(context, QrCodeGeneratorScreen(initialTab: initialTab));
   }
 
   static void goAppInfo(BuildContext context) {
     _push(context, const AppInfoScreen());
+  }
+
+  static void goPdfToolsWithDocument(BuildContext context, PdfDocument document) {
+    _push(context, PdfToolsScreen(initialDocument: document));
   }
 
   // PDF tool routes

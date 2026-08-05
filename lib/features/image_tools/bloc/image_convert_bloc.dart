@@ -121,7 +121,7 @@ List<int> _convertImage(List<int> inputBytes, ImageFormat format) {
   return switch (format) {
     ImageFormat.jpeg => img.encodeJpg(image, quality: 85),
     ImageFormat.png => img.encodePng(image, level: 9),
-    ImageFormat.webp => img.encodeJpg(image, quality: 85),
+    ImageFormat.webp => img.encodePng(image, level: 9),
     ImageFormat.bmp => img.encodeBmp(image),
     ImageFormat.gif => img.encodeGif(image),
     ImageFormat.tiff => img.encodeTiff(image),

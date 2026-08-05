@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ptk_app/features/home/bloc/favorites_bloc.dart';
+import 'package:ptk_app/shared/utils/app_tool_registry.dart';
 import 'package:ptk_app/shared/utils/app_router.dart';
 import 'package:ptk_app/shared/widgets/feature_tile.dart';
 import 'package:ptk_app/shared/widgets/liquid_glass_card.dart';
@@ -165,17 +168,37 @@ class ImageToolsScreen extends StatelessWidget {
               // Feature tiles
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                sliver: SliverList.separated(
-                  separatorBuilder: (context, index) => const SizedBox(height: 10),
-                  itemCount: _tools.length,
-                  itemBuilder: (context, index) {
-                    final t = _tools[index];
-                    return FeatureTile(
-                      icon: t.$2,
-                      label: t.$3,
-                      description: t.$4,
-                      color: t.$5,
-                      onTap: () => _navigateTo(context, t.$1),
+                sliver: BlocBuilder<FavoritesBloc, FavoritesState>(
+                  builder: (context, favState) {
+                    return SliverList.separated(
+                      separatorBuilder: (context, index) => const SizedBox(height: 10),
+                      itemCount: _tools.length,
+                      itemBuilder: (context, index) {
+                        final t = _tools[index];
+                        final toolId = switch (t.$1) {
+                          _ImageTool.convert => AppToolId.imageConvert,
+                          _ImageTool.resize => AppToolId.imageResize,
+                          _ImageTool.compress => AppToolId.imageCompress,
+                          _ImageTool.crop => AppToolId.imageCrop,
+                          _ImageTool.rotate => AppToolId.imageRotate,
+                          _ImageTool.flip => AppToolId.imageFlip,
+                          _ImageTool.filter => AppToolId.imageFilter,
+                          _ImageTool.watermark => AppToolId.imageWatermark,
+                          _ImageTool.eraser => AppToolId.imageEraser,
+                        };
+                        final isFav = favState.favoriteToolIds.contains(toolId.name);
+                        return FeatureTile(
+                          icon: t.$2,
+                          label: t.$3,
+                          description: t.$4,
+                          color: t.$5,
+                          isFavorite: isFav,
+                          onFavoriteTap: () {
+                            context.read<FavoritesBloc>().add(ToggleFavorite(toolId.name));
+                          },
+                          onTap: () => _navigateTo(context, t.$1),
+                        );
+                      },
                     );
                   },
                 ),

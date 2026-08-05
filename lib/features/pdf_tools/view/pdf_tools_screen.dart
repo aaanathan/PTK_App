@@ -3,18 +3,36 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ptk_app/core/domain/entities/pdf_document.dart';
 import 'package:ptk_app/core/domain/repositories/pdf_repository.dart';
 import 'package:ptk_app/features/home/bloc/home_bloc.dart';
+import 'package:ptk_app/features/home/bloc/favorites_bloc.dart';
+import 'package:ptk_app/shared/utils/app_tool_registry.dart';
 import 'package:ptk_app/shared/utils/app_router.dart';
 import 'package:ptk_app/shared/widgets/feature_tile.dart';
 
 class PdfToolsScreen extends StatelessWidget {
-  const PdfToolsScreen({super.key});
+  const PdfToolsScreen({this.initialToolName, this.initialDocument, super.key});
+  final String? initialToolName;
+  final PdfDocument? initialDocument;
 
   @override
   Widget build(BuildContext context) {
+    _PdfTool? initialTool;
+    if (initialToolName != null) {
+      try {
+        initialTool = _PdfTool.values.firstWhere((e) => e.name == initialToolName);
+      } catch (_) {}
+    }
+
     return BlocProvider(
-      create: (ctx) =>
-          HomeBloc(repository: ctx.read<PdfRepository>())
-            ..add(const HomeLoadRecent()),
+      create: (ctx) {
+        final bloc = HomeBloc(repository: ctx.read<PdfRepository>());
+        bloc.add(const HomeLoadRecent());
+        if (initialDocument != null) {
+          bloc.add(HomeFileLoaded(initialDocument!, pendingTool: initialTool));
+        } else if (initialTool != null) {
+          bloc.add(HomeFilePicked(pendingTool: initialTool));
+        }
+        return bloc;
+      },
       child: const _PdfToolsView(),
     );
   }
@@ -280,38 +298,64 @@ class _ToolsSection extends StatelessWidget {
       ),
       (
         _PdfTool.pdfEdit,
-        Icons.draw_rounded,
-        'Annotate PDF',
-        'Draw, highlight and add text notes on any page',
+        Icons.edit_note_rounded,
+        'Edit PDF',
+        'Edit text in place, draw & add text notes',
         const Color(0xFFE11D48),
       ),
     ];
 
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      sliver: SliverList.separated(
-        separatorBuilder: (context, index) => const SizedBox(height: 10),
-        itemCount: tools.length + 1,
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                'Tools',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            );
-          }
-          final t = tools[index - 1];
-          return FeatureTile(
-            icon: t.$2,
-            label: t.$3,
-            description: t.$4,
-            color: t.$5,
-            onTap: () => onToolTap(t.$1),
+      sliver: BlocBuilder<FavoritesBloc, FavoritesState>(
+        builder: (context, favState) {
+          return SliverList.separated(
+            separatorBuilder: (context, index) => const SizedBox(height: 10),
+            itemCount: tools.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    'Tools',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                );
+              }
+              final t = tools[index - 1];
+              final toolId = switch (t.$1) {
+                _PdfTool.merge => AppToolId.pdfMerge,
+                _PdfTool.split => AppToolId.pdfSplit,
+                _PdfTool.redact => AppToolId.pdfRedact,
+                _PdfTool.compress => AppToolId.pdfCompress,
+                _PdfTool.reorder => AppToolId.pdfReorder,
+                _PdfTool.rotate => AppToolId.pdfRotate,
+                _PdfTool.protect => AppToolId.pdfProtect,
+                _PdfTool.unlock => AppToolId.pdfUnlock,
+                _PdfTool.pageNumbers => AppToolId.pdfPageNumbers,
+                _PdfTool.watermark => AppToolId.pdfWatermark,
+                _PdfTool.pdfToImage => AppToolId.pdfToImage,
+                _PdfTool.imageToPdf => AppToolId.imageToPdf,
+                _PdfTool.pdfToWord => AppToolId.pdfToWord,
+                _PdfTool.pdfToMd => AppToolId.pdfToMd,
+                _PdfTool.pdfEdit => AppToolId.pdfEdit,
+              };
+              final isFav = favState.favoriteToolIds.contains(toolId.name);
+              return FeatureTile(
+                icon: t.$2,
+                label: t.$3,
+                description: t.$4,
+                color: t.$5,
+                isFavorite: isFav,
+                onFavoriteTap: () {
+                  context.read<FavoritesBloc>().add(ToggleFavorite(toolId.name));
+                },
+                onTap: () => onToolTap(t.$1),
+              );
+            },
           );
         },
       ),
@@ -336,7 +380,7 @@ class _ToolPickerSheet extends StatelessWidget {
       (_PdfTool.reorder, Icons.swap_vert_rounded, 'Reorder / Edit Pages', 'Drag, delete, rotate pages', const Color(0xFFD97706)),
       (_PdfTool.pdfToWord, Icons.description_rounded, 'PDF to Word', 'Extract text into .docx', const Color(0xFF0369A1)),
       (_PdfTool.pdfToMd, Icons.code_rounded, 'PDF to Markdown', 'Convert to structured .md', const Color(0xFF6D28D9)),
-      (_PdfTool.pdfEdit, Icons.draw_rounded, 'Annotate PDF', 'Draw and add text notes', const Color(0xFFE11D48)),
+      (_PdfTool.pdfEdit, Icons.edit_note_rounded, 'Edit PDF', 'Edit text in place, draw & notes', const Color(0xFFE11D48)),
     ];
 
     return SafeArea(

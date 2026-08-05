@@ -2,7 +2,7 @@ name: ptk_app
 description: "Offline PDF toolkit — split, merge, redact, compress, and reorder PDFs entirely on-device."
 publish_to: 'none'
 
-version: 1.0.9+19
+version: 1.1.2+22
 
 environment:
   sdk: ^3.11.0
@@ -58,6 +58,8 @@ dependencies:
   flutter_native_splash: ^2.4.6
   video_player: ^2.11.1
   audioplayers: ^6.7.1
+  qr_flutter: ^4.1.0
+  barcode: ^2.2.6
 
 dependency_overrides:
   # Patched local version: adds {bool request = true} to hasPermission and a

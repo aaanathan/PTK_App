@@ -5,7 +5,17 @@ abstract final class AppTheme {
 
   static ThemeData get light => ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: _seedColor),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _seedColor,
+          brightness: Brightness.light,
+          surface: Colors.white,
+          onSurface: const Color(0xFF0F172A),
+          surfaceContainerLow: const Color(0xFFF8FAFC),
+          surfaceContainer: const Color(0xFFF1F5F9),
+          surfaceContainerHigh: const Color(0xFFE2E8F0),
+          outline: const Color(0xFFCBD5E1),
+          outlineVariant: const Color(0xFFE2E8F0),
+        ),
         scaffoldBackgroundColor: Colors.transparent,
         appBarTheme: const AppBarTheme(
           centerTitle: false,
@@ -15,13 +25,13 @@ abstract final class AppTheme {
           foregroundColor: Color(0xFF0F172A),
         ),
         cardTheme: CardThemeData(
-          color: Colors.white.withValues(alpha: 0.45),
-          elevation: 6,
-          shadowColor: const Color(0x0D000000),
+          color: Colors.white,
+          elevation: 4,
+          shadowColor: const Color(0x0A0F172A),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: Colors.white.withValues(alpha: 0.50),
+            side: const BorderSide(
+              color: Color(0xFFE2E8F0),
               width: 1.0,
             ),
           ),
@@ -41,6 +51,13 @@ abstract final class AppTheme {
         colorScheme: ColorScheme.fromSeed(
           seedColor: _seedColor,
           brightness: Brightness.dark,
+          surface: const Color(0xFF0F172A),
+          onSurface: Colors.white,
+          surfaceContainerLow: const Color(0xFF131C31),
+          surfaceContainer: const Color(0xFF1E293B),
+          surfaceContainerHigh: const Color(0xFF334155),
+          outline: const Color(0xFF475569),
+          outlineVariant: const Color(0xFF1E293B),
         ),
         scaffoldBackgroundColor: Colors.transparent,
         appBarTheme: const AppBarTheme(
@@ -51,13 +68,13 @@ abstract final class AppTheme {
           foregroundColor: Colors.white,
         ),
         cardTheme: CardThemeData(
-          color: Colors.white.withValues(alpha: 0.05),
-          elevation: 10,
+          color: const Color(0xFF131C31),
+          elevation: 8,
           shadowColor: const Color(0x40000000),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: Colors.white.withValues(alpha: 0.12),
+            side: const BorderSide(
+              color: Color(0xFF1E293B),
               width: 1.0,
             ),
           ),

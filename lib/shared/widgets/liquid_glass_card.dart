@@ -16,22 +16,29 @@ class LiquidGlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-    // Solid, neutral frosted fill (clean, colorless glass)
     final baseColor = isDark
-        ? Colors.white.withValues(alpha: 0.05)
-        : Colors.white.withValues(alpha: 0.40);
+        ? const Color(0xFF131C31)
+        : Colors.white;
+
+    final borderColor = accentColor != null
+        ? accentColor!.withValues(alpha: isDark ? 0.35 : 0.25)
+        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0));
+
+    final shadowColor = accentColor != null
+        ? accentColor!.withValues(alpha: isDark ? 0.15 : 0.08)
+        : (isDark ? const Color(0x33000000) : const Color(0x060F172A));
 
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: [
-          // Soft ambient drop shadow
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: shadowColor,
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -42,7 +49,7 @@ class LiquidGlassCard extends StatelessWidget {
             color: baseColor,
             borderRadius: BorderRadius.circular(borderRadius),
             border: Border.all(
-              color: Colors.white.withValues(alpha: isDark ? 0.08 : 0.25),
+              color: borderColor,
               width: 1.0,
             ),
           ),
@@ -51,11 +58,11 @@ class LiquidGlassCard extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               splashColor: isDark
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : Colors.white.withValues(alpha: 0.20),
+                  ? Colors.white.withValues(alpha: 0.03)
+                  : Colors.black.withValues(alpha: 0.03),
               highlightColor: isDark
-                  ? Colors.white.withValues(alpha: 0.02)
-                  : Colors.white.withValues(alpha: 0.10),
+                  ? Colors.white.withValues(alpha: 0.01)
+                  : Colors.black.withValues(alpha: 0.01),
               hoverColor: Colors.transparent,
               overlayColor: WidgetStateProperty.all(Colors.transparent),
               child: child,

@@ -192,22 +192,42 @@ class ResultSheet extends StatelessWidget {
         final fileName = p.basename(file.path);
         final bytes = await file.readAsBytes();
 
-        final resultPath = await FilePicker.platform.saveFile(
-          dialogTitle: 'Save File',
-          fileName: fileName,
-          bytes: bytes,
-        );
+        String? resultPath;
+        try {
+          resultPath = await FilePicker.platform.saveFile(
+            dialogTitle: 'Save File',
+            fileName: fileName,
+            bytes: bytes,
+          );
+        } catch (_) {
+          resultPath = null;
+        }
 
         if (resultPath != null) {
           final destFile = File(resultPath);
-          if (!destFile.existsSync() || destFile.lengthSync() == 0) {
-            await destFile.writeAsBytes(bytes);
-          }
+          try {
+            if (!destFile.existsSync() || destFile.lengthSync() == 0) {
+              await destFile.writeAsBytes(bytes);
+            }
+          } catch (_) {}
+
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('Saved: ${p.basename(resultPath)}'),
                 backgroundColor: Colors.green,
+                action: SnackBarAction(
+                  label: 'SHARE',
+                  textColor: Colors.white,
+                  onPressed: () {
+                    share.SharePlus.instance.share(
+                      share.ShareParams(
+                        files: [share.XFile(destFile.existsSync() ? destFile.path : file.path)],
+                        subject: 'File from PrivacyToolKit',
+                      ),
+                    );
+                  },
+                ),
               ),
             );
             Navigator.of(context).pop();
@@ -215,34 +235,61 @@ class ResultSheet extends StatelessWidget {
               onDone!();
             }
           }
+          return;
+        }
+
+        // Fallback to public Downloads or documents directory
+        final destFile = await _saveToPublicDownloads(file, fileName);
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Saved to Downloads: ${p.basename(destFile.path)}'),
+              backgroundColor: Colors.green,
+              action: SnackBarAction(
+                label: 'SHARE',
+                textColor: Colors.white,
+                onPressed: () {
+                  share.SharePlus.instance.share(
+                    share.ShareParams(
+                      files: [share.XFile(destFile.path)],
+                      subject: 'File from PrivacyToolKit',
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+          Navigator.of(context).pop();
+          if (onDone != null) {
+            onDone!();
+          }
         }
       } else {
-        final appDocDirs = Platform.isAndroid
-            ? await getExternalStorageDirectories(type: StorageDirectory.downloads)
-            : [await getApplicationDocumentsDirectory()];
-
-        final appDocDir = appDocDirs != null && appDocDirs.isNotEmpty ? appDocDirs.first : null;
-        if (appDocDir == null) throw Exception("Could not access storage directory");
-
+        final List<File> savedFiles = [];
         for (final file in outputFiles) {
           final fileName = p.basename(file.path);
-          final destPath = p.join(appDocDir.path, fileName);
-          var destFile = File(destPath);
-          var counter = 1;
-          final base = p.basenameWithoutExtension(destPath);
-          final ext = p.extension(destPath);
-          while (destFile.existsSync()) {
-            destFile = File(p.join(appDocDir.path, '${base}_$counter$ext'));
-            counter++;
-          }
-          await file.copy(destFile.path);
+          final destFile = await _saveToPublicDownloads(file, fileName);
+          savedFiles.add(destFile);
         }
 
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Saved ${outputFiles.length} files to Downloads'),
+              content: Text('Saved ${savedFiles.length} files to Downloads'),
               backgroundColor: Colors.green,
+              action: SnackBarAction(
+                label: 'SHARE ALL',
+                textColor: Colors.white,
+                onPressed: () {
+                  share.SharePlus.instance.share(
+                    share.ShareParams(
+                      files: savedFiles.map((f) => share.XFile(f.path)).toList(),
+                      subject: 'Files from PrivacyToolKit',
+                    ),
+                  );
+                },
+              ),
             ),
           );
           Navigator.of(context).pop();
@@ -252,14 +299,73 @@ class ResultSheet extends StatelessWidget {
         }
       }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+      try {
+        final file = outputFiles.first;
+        final docsDir = await getApplicationDocumentsDirectory();
+        final destPath = p.join(docsDir.path, p.basename(file.path));
+        final destFile = await file.copy(destPath);
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Saved: ${p.basename(destFile.path)}'),
+              backgroundColor: Colors.green,
+              action: SnackBarAction(
+                label: 'SHARE',
+                textColor: Colors.white,
+                onPressed: () {
+                  share.SharePlus.instance.share(
+                    share.ShareParams(
+                      files: [share.XFile(destFile.path)],
+                      subject: 'File from PrivacyToolKit',
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+          Navigator.of(context).pop();
+          if (onDone != null) onDone!();
+        }
+      } catch (err) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to save: $err'),
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+          );
+        }
       }
     }
+  }
+
+  Future<File> _saveToPublicDownloads(File file, String fileName) async {
+    Directory? targetDir;
+
+    if (Platform.isAndroid) {
+      final publicDownload = Directory('/storage/emulated/0/Download');
+      if (publicDownload.existsSync()) {
+        targetDir = publicDownload;
+      } else {
+        final dirs = await getExternalStorageDirectories(type: StorageDirectory.downloads);
+        if (dirs != null && dirs.isNotEmpty) {
+          targetDir = dirs.first;
+        }
+      }
+    }
+
+    targetDir ??= await getApplicationDocumentsDirectory();
+
+    var destFile = File(p.join(targetDir.path, fileName));
+    var counter = 1;
+    final base = p.basenameWithoutExtension(fileName);
+    final ext = p.extension(fileName);
+    while (destFile.existsSync()) {
+      destFile = File(p.join(targetDir.path, '${base}_$counter$ext'));
+      counter++;
+    }
+
+    return file.copy(destFile.path);
   }
 }

@@ -8,6 +8,8 @@ class FeatureTile extends StatelessWidget {
     required this.description,
     required this.color,
     required this.onTap,
+    this.isFavorite = false,
+    this.onFavoriteTap,
     super.key,
   });
 
@@ -16,6 +18,8 @@ class FeatureTile extends StatelessWidget {
   final String description;
   final Color color;
   final VoidCallback onTap;
+  final bool isFavorite;
+  final VoidCallback? onFavoriteTap;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +76,21 @@ class FeatureTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            if (onFavoriteTap != null) ...[
+              const SizedBox(width: 4),
+              IconButton(
+                icon: Icon(
+                  isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                  color: isFavorite ? Colors.amber : (isDark ? Colors.white38 : const Color(0xFF94A3B8)),
+                  size: 22,
+                ),
+                onPressed: onFavoriteTap,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                splashRadius: 20,
+              ),
+            ],
+            const SizedBox(width: 10),
             Icon(
               Icons.arrow_forward_ios_rounded,
               size: 13,

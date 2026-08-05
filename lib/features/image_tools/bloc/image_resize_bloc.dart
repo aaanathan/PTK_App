@@ -305,7 +305,7 @@ List<int> _resizeImage(List<int> inputBytes, int width, int height, String ext, 
 
   return switch (ext) {
     'png' => img.encodePng(resized, level: 9),
-    'webp' => img.encodeJpg(resized, quality: 85),
+    'webp' => img.encodePng(resized, level: 9),
     'bmp' => img.encodeBmp(resized),
     _ => img.encodeJpg(resized, quality: 85),
   };
